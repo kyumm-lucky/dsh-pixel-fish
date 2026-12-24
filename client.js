@@ -601,101 +601,409 @@ function applyPixelFishTextSettings(messages) {
 
 const PIXEL_FISH_SETTINGS_CSS = `
 .pf-settings {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  overflow-y: auto;
-  padding: 30px clamp(16px, 5vw, 48px) 40px;
-  color: var(--dsw-alias-label-primary, #111827);
+  min-height: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary, #f4f4f5);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 .pf-settings *, .pf-settings *::before, .pf-settings *::after { box-sizing: border-box; }
-.pf-settings-inner { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-.pf-settings-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 2px 2px; }
-.pf-settings-eyebrow { margin: 0 0 3px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; font-weight: 600; letter-spacing: .12em; }
-.pf-settings-title { margin: 0; font-size: 24px; line-height: 1.35; font-weight: 650; letter-spacing: -.02em; }
-.pf-settings-lede { margin: 6px 0 0; max-width: 620px; color: var(--dsw-alias-label-secondary, #4b5563); font-size: 13px; }
-.pf-settings-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.22)); border-radius: 999px; color: var(--dsw-alias-label-secondary, #4b5563); font-size: 11px; white-space: nowrap; }
+
+/* 固定顶部：紧凑标题 + 分段导航 Tab（透明融进 DSH 弹窗背景，与下方内容严格对齐） */
+.pf-settings-top {
+  flex: 0 0 auto;
+  padding: 18px clamp(18px, 4vw, 32px) 0;
+  background: transparent;
+}
+.pf-settings-top-inner {
+  max-width: 820px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+}
+.pf-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pf-settings-title-wrap { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.pf-settings-title { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 650; letter-spacing: -.015em; }
+.pf-settings-lede { margin: 4px 0 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 12.5px; }
+.pf-settings-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  border-radius: 999px;
+  color: var(--dsw-alias-label-secondary, #cbd5e1);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
 .pf-settings-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dsw-alias-state-success-primary, #10b981); }
-.pf-settings-card { padding: 20px 22px 22px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.22)); border-radius: 16px; background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, rgba(127,127,127,.035))); }
-.pf-settings-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-.pf-settings-card-title { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; }
-.pf-settings-card-subtitle { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; }
-.pf-settings-appearance { display: grid; grid-template-columns: 158px minmax(0, 1fr); gap: 22px; align-items: center; }
-.pf-settings-preview { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 148px; padding: 10px; border: 1px dashed var(--dsw-alias-border-l3, rgba(127,127,127,.32)); border-radius: 14px; background: var(--dsw-alias-bg-base, transparent); }
-.pf-settings-preview-frame { display: flex; align-items: center; justify-content: center; width: 108px; height: 108px; }
-.pf-settings-preview img { display: block; width: auto; height: auto; max-width: 108px; max-height: 108px; object-fit: contain; pointer-events: none; user-select: none; }
-.pf-settings-preview-label { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; font-variant-numeric: tabular-nums; }
-.pf-settings-fields { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.pf-settings-field { display: flex; flex-direction: column; gap: 8px; }
+.pf-settings-pill.is-dirty::before { background: var(--dsw-alias-state-warn-primary, #f59e0b); }
+.pf-settings-pill.is-readonly::before { background: var(--dsw-alias-label-tertiary, #9ca3af); }
+
+.pf-settings-tabs {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pf-settings-tabs::-webkit-scrollbar { display: none; }
+.pf-settings-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #9ca3af);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+.pf-settings-tab:hover { color: var(--dsw-alias-label-primary, #f4f4f5); }
+.pf-settings-tab.is-active { color: var(--dsw-alias-label-primary, #f4f4f5); font-weight: 600; }
+.pf-settings-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--dsw-alias-state-business-primary, #4d6bfe);
+}
+.pf-settings-tab:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: -2px; border-radius: 6px; }
+.pf-settings-tab-count {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform, rgba(127, 127, 127, 0.14));
+  color: var(--dsw-alias-label-tertiary, #9ca3af);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.pf-settings-tab.is-active .pf-settings-tab-count {
+  background: var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.18));
+  color: var(--dsw-alias-state-business-primary, #6d86ff);
+}
+
+/* 中间独立滚动内容区 */
+.pf-settings-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px clamp(18px, 4vw, 32px) 20px;
+}
+.pf-settings-inner { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* 卡片 */
+.pf-settings-card {
+  padding: 16px 18px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.2));
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.045));
+}
+.pf-settings-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pf-settings-card-title { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600; }
+.pf-settings-card-subtitle { color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; }
+
+/* 外观与节奏：紧凑横排 + 细腻棋盘透明预览框 */
+.pf-settings-appearance { display: grid; grid-template-columns: 122px minmax(0, 1fr); gap: 18px; align-items: center; }
+.pf-settings-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.2));
+  border-radius: 12px;
+  background-color: rgba(127, 127, 127, 0.08);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+.pf-settings-preview-frame { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; }
+.pf-settings-preview img { display: block; width: auto; height: auto; max-width: 96px; max-height: 96px; object-fit: contain; pointer-events: none; user-select: none; }
+.pf-settings-preview-label { color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11px; font-variant-numeric: tabular-nums; }
+.pf-settings-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.pf-settings-field { display: flex; flex-direction: column; gap: 6px; }
 .pf-settings-field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .pf-settings-field-label { font-size: 13px; font-weight: 550; }
-.pf-settings-field-value { color: var(--dsw-alias-label-secondary, #4b5563); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.pf-settings-field-hint { margin: -2px 0 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; }
-.pf-settings-range { width: 100%; height: 20px; margin: 0; accent-color: var(--dsw-alias-state-business-primary, #4d6bfe); cursor: pointer; }
-.pf-settings-range:disabled { cursor: not-allowed; opacity: .55; }
-.pf-settings-range:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 4px; border-radius: 6px; }
-.pf-settings-group-title { margin: 4px 0 2px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
-.pf-settings-group-title:not(:first-child) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); }
-.pf-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 10px 0; }
-.pf-settings-row + .pf-settings-row { border-top: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.13)); }
+.pf-settings-field-value { color: var(--dsw-alias-state-business-primary, #6d86ff); font-size: 12px; font-weight: 550; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-settings-field-hint { margin: 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; line-height: 1.45; }
+
+/* 细腻滑块 */
+.pf-settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.pf-settings-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--dsw-alias-state-business-primary, #4d6bfe) var(--pf-pct, 50%), var(--dsw-alias-border-l3, rgba(148, 163, 184, 0.3)) var(--pf-pct, 50%));
+}
+.pf-settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.pf-settings-range:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 4px rgba(77, 107, 254, 0.18);
+}
+.pf-settings-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l3, rgba(148, 163, 184, 0.3));
+}
+.pf-settings-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-primary, #4d6bfe);
+}
+.pf-settings-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+}
+.pf-settings-range:disabled { cursor: not-allowed; opacity: .5; }
+.pf-settings-range:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 2px; border-radius: 6px; }
+
+/* 互动与特效：双列紧凑卡片网格 */
+.pf-settings-group-block + .pf-settings-group-block {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.14));
+}
+.pf-settings-group-title { margin: 0 0 8px; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+.pf-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pf-settings-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.16));
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.06);
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.pf-settings-tile:hover { border-color: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.3)); }
+.pf-settings-tile.is-off { opacity: 0.72; }
 .pf-settings-row-copy { min-width: 0; flex: 1 1 auto; }
-.pf-settings-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 13px; font-weight: 550; }
-.pf-settings-row-desc { margin: 2px 0 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; line-height: 1.6; }
-.pf-settings-tag { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; background: var(--dsw-alias-state-business-primary-soft, rgba(77,107,254,.1)); color: var(--dsw-alias-state-business-primary, #4058d6); font-size: 10px; font-weight: 500; line-height: 1.6; }
-.pf-settings-tag-muted { background: var(--dsw-alias-bg-module-platform, rgba(127,127,127,.1)); color: var(--dsw-alias-label-tertiary, #6b7280); }
-.pf-switch { position: relative; display: inline-flex; flex: none; align-items: center; width: 38px; height: 22px; padding: 2px; border: 0; border-radius: 999px; background: var(--dsw-alias-border-l3, #cbd5e1); cursor: pointer; transition: background-color 160ms ease; }
-.pf-switch-thumb { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.24); transition: transform 170ms cubic-bezier(.2,.8,.2,1); }
+.pf-settings-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 13px; font-weight: 550; line-height: 1.35; }
+.pf-settings-row-desc { margin: 2px 0 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; line-height: 1.45; }
+.pf-settings-tag { display: inline-flex; align-items: center; padding: 0 5px; border-radius: 4px; background: var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.14)); color: var(--dsw-alias-state-business-primary, #6d86ff); font-size: 10px; font-weight: 500; line-height: 1.6; }
+.pf-settings-tag-muted { background: var(--dsw-alias-bg-module-platform, rgba(127, 127, 127, 0.14)); color: var(--dsw-alias-label-tertiary, #9ca3af); }
+.pf-settings-tag-custom { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+
+/* 开关 */
+.pf-switch { position: relative; display: inline-flex; flex: none; align-items: center; width: 34px; height: 20px; padding: 2px; border: 0; border-radius: 999px; background: var(--dsw-alias-border-l3, rgba(148, 163, 184, 0.36)); cursor: pointer; transition: background-color 150ms ease; }
+.pf-switch-thumb { display: block; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.28); transition: transform 160ms cubic-bezier(.2, .8, .2, 1); }
 .pf-switch.is-on { background: var(--dsw-alias-state-business-primary, #4d6bfe); }
-.pf-switch.is-on .pf-switch-thumb { transform: translateX(16px); }
+.pf-switch.is-on .pf-switch-thumb { transform: translateX(14px); }
 .pf-switch:disabled { cursor: not-allowed; opacity: .5; }
-.pf-switch:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 3px; }
-.pf-settings-action { padding: 14px 0 2px; }
-.pf-settings-action + .pf-settings-action { margin-top: 14px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); }
-.pf-settings-action.is-off .pf-settings-row-title { color: var(--dsw-alias-label-tertiary, #6b7280); }
-.pf-settings-textarea { display: block; width: 100%; min-height: 68px; margin-top: 9px; padding: 9px 11px; resize: vertical; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.26)); border-radius: 10px; outline: none; background: var(--dsw-alias-bg-base, transparent); color: var(--dsw-alias-label-primary, #111827); font: inherit; font-size: 12.5px; line-height: 1.7; transition: border-color 150ms ease, box-shadow 150ms ease; }
-.pf-settings-textarea:hover:not(:disabled) { border-color: var(--dsw-alias-border-l4, rgba(127,127,127,.42)); }
-.pf-settings-textarea:focus { border-color: var(--dsw-alias-state-business-primary, #4d6bfe); box-shadow: 0 0 0 3px var(--dsw-alias-state-business-primary-soft, rgba(77,107,254,.14)); }
-.pf-settings-textarea:disabled { opacity: .58; cursor: not-allowed; }
-.pf-settings-textarea-meta { display: flex; justify-content: space-between; gap: 12px; margin: 5px 1px 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; }
+.pf-switch:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 2px; }
+
+/* 动作与主文案：可折叠紧凑卡片 */
+.pf-settings-action-card {
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.2));
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.045));
+  overflow: hidden;
+}
+.pf-settings-action-card.is-off .pf-settings-row-title { color: var(--dsw-alias-label-tertiary, #9ca3af); }
+.pf-settings-action-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.pf-settings-action-controls { display: flex; align-items: center; flex: none; gap: 10px; }
+.pf-settings-linkbtn {
+  padding: 4px 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  border-radius: 7px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #cbd5e1);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.pf-settings-linkbtn:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.1)); }
+.pf-settings-action-body { padding: 0 14px 12px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.14)); }
+
+.pf-settings-textarea {
+  display: block;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  resize: vertical;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.24));
+  border-radius: 9px;
+  outline: none;
+  background: var(--dsw-alias-bg-base, rgba(0, 0, 0, 0.14));
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.65;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.pf-settings-textarea:hover:not(:disabled) { border-color: var(--dsw-alias-border-l4, rgba(127, 127, 127, 0.42)); }
+.pf-settings-textarea:focus { border-color: var(--dsw-alias-state-business-primary, #4d6bfe); box-shadow: 0 0 0 3px var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.16)); }
+.pf-settings-textarea:disabled { opacity: .55; cursor: not-allowed; }
+.pf-settings-textarea-meta { display: flex; justify-content: space-between; gap: 12px; margin: 5px 1px 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11px; }
+
+/* 场景对白工具栏与折叠组 */
+.pf-settings-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pf-settings-search {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.24));
+  border-radius: 9px;
+  outline: none;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.06));
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  font-size: 12.5px;
+}
+.pf-settings-search:focus { border-color: var(--dsw-alias-state-business-primary, #4d6bfe); box-shadow: 0 0 0 3px rgba(77, 107, 254, 0.14); }
+.pf-settings-filter-btn {
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.24));
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #cbd5e1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pf-settings-filter-btn.is-on {
+  border-color: var(--dsw-alias-state-business-primary, #4d6bfe);
+  background: var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.14));
+  color: var(--dsw-alias-state-business-primary, #6d86ff);
+}
+
 .pf-settings-details { padding: 0; overflow: hidden; }
-.pf-settings-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px; cursor: pointer; list-style-position: inside; user-select: none; font-size: 14px; font-weight: 550; }
-.pf-settings-details > summary:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.06)); }
-.pf-settings-details > summary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: -3px; }
-.pf-settings-summary-title { display: inline; }
-.pf-settings-summary-count { margin-left: 8px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11.5px; font-weight: 400; }
-.pf-settings-details-body { padding: 0 22px 20px; border-top: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.18)); }
-.pf-settings-details-desc { margin: 13px 0 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; }
-.pf-settings-extra { padding: 15px 0 1px; }
-.pf-settings-extra + .pf-settings-extra { border-top: 1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.15)); }
+.pf-settings-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style-position: inside;
+  user-select: none;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.pf-settings-details > summary:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.06)); }
+.pf-settings-details > summary:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: -2px; }
+.pf-settings-summary-count { margin-left: 8px; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; font-weight: 400; }
+.pf-settings-details-body { padding: 0 16px 14px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.14)); }
+.pf-settings-details-desc { margin: 10px 0 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; }
+.pf-settings-extra { padding: 12px 0 0; }
+.pf-settings-extra + .pf-settings-extra { margin-top: 10px; border-top: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.12)); }
 .pf-settings-extra-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12.5px; font-weight: 550; }
-.pf-settings-extra .pf-settings-textarea { min-height: 58px; margin-top: 7px; }
-.pf-settings-savebar { position: sticky; bottom: -40px; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 2px; padding: 14px 18px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.24)); border-radius: 14px; background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #fff)); box-shadow: 0 6px 24px rgba(15,23,42,.08); }
-.pf-settings-status { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; }
-.pf-settings-status.is-ok { color: var(--dsw-alias-state-success-primary, #059669); }
-.pf-settings-status.is-error { color: var(--dsw-alias-state-error-primary, #dc2626); }
-.pf-settings-status.is-warn { color: var(--dsw-alias-state-warn-primary, #d97706); }
-.pf-settings-status.is-info { color: var(--dsw-alias-label-secondary, #4b5563); }
-.pf-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.pf-settings-btn { height: 34px; padding: 0 15px; border: 1px solid var(--dsw-alias-border-l2, rgba(127,127,127,.28)); border-radius: 9px; background: transparent; color: var(--dsw-alias-label-primary, #111827); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background-color 150ms ease, opacity 150ms ease; }
-.pf-settings-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.08)); }
-.pf-settings-btn-primary { border-color: transparent; background: var(--dsw-alias-label-primary, #111827); color: var(--dsw-alias-bg-base, #fff); }
-.pf-settings-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-label-primary, #111827); opacity: .88; }
-.pf-settings-btn:disabled { opacity: .42; cursor: not-allowed; }
+.pf-settings-extra .pf-settings-textarea { min-height: 54px; margin-top: 6px; }
+
+/* 底部独立固定操作栏（透明融进 DSH 弹窗背景，分割线与卡片严格同宽） */
+.pf-settings-savebar {
+  flex: 0 0 auto;
+  padding: 0 clamp(18px, 4vw, 32px) 12px;
+  background: transparent;
+}
+.pf-settings-savebar-inner {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.pf-settings-status { display: inline-flex; align-items: center; gap: 7px; flex: 1 1 200px; min-width: 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 12px; }
+.pf-settings-status::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: currentColor; opacity: 0.75; }
+.pf-settings-status.is-ok { color: var(--dsw-alias-state-success-primary, #10b981); }
+.pf-settings-status.is-error { color: var(--dsw-alias-state-error-primary, #ef4444); }
+.pf-settings-status.is-warn { color: var(--dsw-alias-state-warn-primary, #f59e0b); }
+.pf-settings-status.is-info { color: var(--dsw-alias-label-secondary, #9ca3af); }
+.pf-settings-actions { display: flex; align-items: center; flex: none; gap: 8px; }
+.pf-settings-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.28));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+.pf-settings-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover, rgba(127, 127, 127, 0.1)); }
+.pf-settings-btn-primary {
+  border-color: transparent;
+  background: var(--dsw-alias-state-business-primary, #4d6bfe);
+  color: #fff;
+}
+.pf-settings-btn-primary:hover:not(:disabled) { background: var(--dsw-alias-state-business-primary, #4d6bfe); opacity: .9; }
+.pf-settings-btn:disabled { opacity: .4; cursor: not-allowed; }
 .pf-settings-btn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 2px; }
-.pf-settings-empty { padding: 28px 22px; text-align: center; color: var(--dsw-alias-label-tertiary, #6b7280); }
-@media (max-width: 640px) {
-  .pf-settings { padding: 20px 12px 32px; }
-  .pf-settings-card { padding: 16px; border-radius: 14px; }
-  .pf-settings-appearance { grid-template-columns: 1fr; gap: 14px; }
-  .pf-settings-preview { min-height: 124px; }
-  .pf-settings-row { gap: 12px; }
-  .pf-settings-details > summary { padding: 14px 16px; }
-  .pf-settings-details-body { padding: 0 16px 16px; }
-  .pf-settings-savebar { padding: 12px; }
-  .pf-settings-actions { width: 100%; }
-  .pf-settings-actions .pf-settings-btn { flex: 1 1 auto; }
+.pf-settings-empty { padding: 28px 20px; text-align: center; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 12.5px; }
+
+@media (max-width: 680px) {
+  .pf-settings-grid { grid-template-columns: 1fr; }
+  .pf-settings-appearance { grid-template-columns: 1fr; gap: 12px; }
+  .pf-settings-preview { flex-direction: row; justify-content: space-between; padding: 10px 14px; }
+  .pf-settings-preview-frame { width: 72px; height: 72px; }
+  .pf-settings-preview img { max-width: 72px; max-height: 72px; }
+  .pf-settings-actions { width: 100%; justify-content: flex-end; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-settings *, .pf-settings *::before, .pf-settings *::after { transition: none !important; }
@@ -738,11 +1046,21 @@ function createPixelFishSettingsView(React, form) {
     return normalizePixelFishSettings({ ...draft, messages });
   }
 
+  function isMessageCustomized(draftMessages, key) {
+    if (!Object.prototype.hasOwnProperty.call(draftMessages, key)) return false;
+    const lines = cleanPixelFishLines(draftMessages[key].split(/\r?\n/));
+    return lines.length > 0 && !samePixelFishLines(lines, PIXEL_FISH_TEXT_DEFAULTS[key]);
+  }
+
   function PixelFishSettingsView() {
     const [snapshot, setSnapshot] = React.useState(() => form.getSnapshot());
     const [draft, setDraft] = React.useState(() => draftFromSettings(normalizePixelFishSettings(snapshot.value)));
     const [saving, setSaving] = React.useState(false);
     const [notice, setNotice] = React.useState(null);
+    const [activeTab, setActiveTab] = React.useState('general');
+    const [expandedActions, setExpandedActions] = React.useState(() => new Set(['typing']));
+    const [searchQuery, setSearchQuery] = React.useState('');
+    const [onlyCustom, setOnlyCustom] = React.useState(false);
 
     React.useEffect(() => {
       if (typeof form.subscribe !== 'function') return undefined;
@@ -775,12 +1093,21 @@ function createPixelFishSettingsView(React, form) {
       setDraft((previous) => ({ ...previous, messages: { ...previous.messages, [key]: raw } }));
     }
 
+    function toggleExpandAction(id) {
+      setExpandedActions((prev) => {
+        const next = new Set(prev);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+    }
+
     function toggleAction(id, enabled) {
       const coreIds = PIXEL_FISH_PRIMARY_ACTIONS.filter((item) => item.core).map((item) => item.id);
       if (!enabled && coreIds.includes(id)) {
         const remaining = coreIds.filter((item) => item !== id && !draft.disabledActions.includes(item));
         if (remaining.length === 0) {
-          setNotice({ kind: 'warn', text: '至少保留一个可工作的动作，最后这个不能关闭。' });
+          setNotice({ kind: 'warn', text: '至少保留一个常驻工作动作，最后一个不能关闭。' });
           return;
         }
       }
@@ -797,6 +1124,11 @@ function createPixelFishSettingsView(React, form) {
           ? draft.disabledFeatures.filter((item) => item !== id)
           : [...new Set([...draft.disabledFeatures, id])],
       });
+    }
+
+    function discardChanges() {
+      setDraft(draftFromSettings(server));
+      setNotice({ kind: 'info', text: '已放弃未保存的更改。' });
     }
 
     function restoreDefaults() {
@@ -848,57 +1180,31 @@ function createPixelFishSettingsView(React, form) {
       return h(React.Fragment, null,
         h('style', null, PIXEL_FISH_SETTINGS_CSS),
         h('div', { className: 'pf-settings' },
-          h('div', { className: 'pf-settings-inner' },
-            h('header', { className: 'pf-settings-header' },
-              h('div', null,
-                h('p', { className: 'pf-settings-eyebrow' }, 'PIXEL FISH · PLUGIN SETTINGS'),
+          h('div', { className: 'pf-settings-top' },
+            h('div', { className: 'pf-settings-top-inner' },
+              h('header', { className: 'pf-settings-header' },
                 h('h2', { className: 'pf-settings-title' }, '深海鲸娘'),
+                h('span', { className: 'pf-settings-pill is-readonly' }, '不可用'),
               ),
             ),
-            h('div', { className: 'pf-settings-card pf-settings-empty', role: 'status' }, '当前 DSH 没有提供鲸娘的配置命名空间，暂时无法读取或保存。'),
+          ),
+          h('div', { className: 'pf-settings-scroll' },
+            h('div', { className: 'pf-settings-inner' },
+              h('div', { className: 'pf-settings-card pf-settings-empty', role: 'status' }, '当前 DSH 没有提供鲸娘的配置命名空间，暂时无法读取或保存。'),
+            ),
           ),
         ),
       );
     }
 
-    const primaryEditors = PIXEL_FISH_PRIMARY_ACTIONS.map((action) => {
-      const enabled = !draft.disabledActions.includes(action.id);
-      const defaults = PIXEL_FISH_TEXT_DEFAULTS[action.id];
-      const raw = Object.prototype.hasOwnProperty.call(draft.messages, action.id)
-        ? draft.messages[action.id]
-        : defaults.join('\n');
-      const lineCount = raw.split(/\r?\n/).filter((line) => line.trim()).length;
-      return h('div', { key: action.id, className: `pf-settings-action${enabled ? '' : ' is-off'}` },
-        h('div', { className: 'pf-settings-row' },
-          h('div', { className: 'pf-settings-row-copy' },
-            h('div', { className: 'pf-settings-row-title' },
-              action.label,
-              action.core ? h('span', { className: 'pf-settings-tag' }, '常驻工作池') : h('span', { className: 'pf-settings-tag pf-settings-tag-muted' }, '情境动作'),
-            ),
-            h('div', { className: 'pf-settings-row-desc' }, action.description),
-          ),
-          h(SettingsSwitch, {
-            checked: enabled,
-            label: `启用动作：${action.label}`,
-            disabled: locked,
-            onChange: (next) => toggleAction(action.id, next),
-          }),
-        ),
-        h('textarea', {
-          className: 'pf-settings-textarea',
-          rows: Math.min(8, Math.max(3, raw.split(/\r?\n/).length)),
-          value: raw,
-          disabled: locked,
-          spellCheck: false,
-          'aria-label': `${action.label}文案`,
-          onChange: (event) => updateMessage(action.id, event.target.value),
-        }),
-        h('div', { className: 'pf-settings-textarea-meta' },
-          h('span', null, `每行一条，当前共 ${lineCount || defaults.length} 条`),
-          h('span', null, `留空或与默认相同则使用默认 ${defaults.length} 条`),
-        ),
-      );
-    });
+    const enabledFeaturesCount = PIXEL_FISH_FEATURES.length - draft.disabledFeatures.length;
+    const enabledActionsCount = PIXEL_FISH_PRIMARY_ACTIONS.length - draft.disabledActions.length;
+    const customPrimaryCount = PIXEL_FISH_PRIMARY_ACTIONS.filter((a) => isMessageCustomized(draft.messages, a.id)).length;
+    const extraItemsAll = PIXEL_FISH_EXTRA_TEXT_GROUPS.flatMap((g) => g.items);
+    const customExtraCount = extraItemsAll.filter((it) => isMessageCustomized(draft.messages, it.key)).length;
+
+    const sizePct = `${((draft.size - PIXEL_FISH_SIZE_LIMIT.min) / (PIXEL_FISH_SIZE_LIMIT.max - PIXEL_FISH_SIZE_LIMIT.min) * 100).toFixed(1)}%`;
+    const scalePct = `${((draft.bubbleScale - PIXEL_FISH_BUBBLE_SCALE_LIMIT.min) / (PIXEL_FISH_BUBBLE_SCALE_LIMIT.max - PIXEL_FISH_BUBBLE_SCALE_LIMIT.min) * 100).toFixed(1)}%`;
 
     const featureGroups = [];
     for (const feature of PIXEL_FISH_FEATURES) {
@@ -910,143 +1216,272 @@ function createPixelFishSettingsView(React, form) {
       group.items.push(feature);
     }
 
-    const featureRows = featureGroups.flatMap((group) => [
-      h('div', { key: `group-${group.title}`, className: 'pf-settings-group-title' }, group.title),
-      ...group.items.map((feature) => {
-        const enabled = !draft.disabledFeatures.includes(feature.id);
-        return h('div', { key: feature.id, className: 'pf-settings-row' },
-          h('div', { className: 'pf-settings-row-copy' },
-            h('div', { className: 'pf-settings-row-title' }, feature.label),
-            h('p', { className: 'pf-settings-row-desc' }, feature.description),
-          ),
-          h(SettingsSwitch, {
-            checked: enabled,
-            label: `启用${feature.label}`,
-            disabled: locked,
-            onChange: (next) => toggleFeature(feature.id, next),
-          }),
-        );
-      }),
-    ]);
-
-    const extraGroups = PIXEL_FISH_EXTRA_TEXT_GROUPS.map((group) => h('details', { key: group.id, className: 'pf-settings-card pf-settings-details' },
-      h('summary', null,
-        h('span', null,
-          h('span', { className: 'pf-settings-summary-title' }, group.title),
-          h('span', { className: 'pf-settings-summary-count' }, `${group.items.length} 组对白`),
-        ),
-      ),
-      h('div', { className: 'pf-settings-details-body' },
-        h('p', { className: 'pf-settings-details-desc' }, group.description),
-        ...group.items.map((item) => {
-          const defaults = PIXEL_FISH_TEXT_DEFAULTS[item.key];
-          const raw = Object.prototype.hasOwnProperty.call(draft.messages, item.key)
-            ? draft.messages[item.key]
-            : defaults.join('\n');
-          const lineCount = raw.split(/\r?\n/).filter((line) => line.trim()).length;
-          return h('div', { key: item.key, className: 'pf-settings-extra' },
-            h('label', { className: 'pf-settings-extra-label', htmlFor: `pf-msg-${item.key}` },
-              h('span', null, item.label),
-              h('span', { className: 'pf-settings-field-value' }, `${lineCount || defaults.length} 条`),
+    const featureBlocks = featureGroups.map((group) => h('div', { key: group.title, className: 'pf-settings-group-block' },
+      h('div', { className: 'pf-settings-group-title' }, group.title),
+      h('div', { className: 'pf-settings-grid' },
+        ...group.items.map((feature) => {
+          const enabled = !draft.disabledFeatures.includes(feature.id);
+          return h('div', { key: feature.id, className: `pf-settings-tile${enabled ? '' : ' is-off'}` },
+            h('div', { className: 'pf-settings-row-copy' },
+              h('div', { className: 'pf-settings-row-title' }, feature.label),
+              h('p', { className: 'pf-settings-row-desc' }, feature.description),
             ),
-            h('textarea', {
-              id: `pf-msg-${item.key}`,
-              className: 'pf-settings-textarea',
-              rows: Math.min(6, Math.max(2, raw.split(/\r?\n/).length)),
-              value: raw,
+            h(SettingsSwitch, {
+              checked: enabled,
+              label: `启用${feature.label}`,
               disabled: locked,
-              spellCheck: false,
-              onChange: (event) => updateMessage(item.key, event.target.value),
+              onChange: (next) => toggleFeature(feature.id, next),
             }),
           );
         }),
       ),
     ));
 
-    let statusText = notice ? notice.text : (saving ? '正在保存…' : (dirty ? '有未保存的更改，保存后立即生效。' : '配置已与当前鲸娘同步。'));
+    const primaryEditors = PIXEL_FISH_PRIMARY_ACTIONS.map((action) => {
+      const enabled = !draft.disabledActions.includes(action.id);
+      const defaults = PIXEL_FISH_TEXT_DEFAULTS[action.id];
+      const customized = isMessageCustomized(draft.messages, action.id);
+      const expanded = expandedActions.has(action.id);
+      const raw = Object.prototype.hasOwnProperty.call(draft.messages, action.id)
+        ? draft.messages[action.id]
+        : defaults.join('\n');
+      const lineCount = raw.split(/\r?\n/).filter((line) => line.trim()).length;
+      return h('div', { key: action.id, className: `pf-settings-action-card${enabled ? '' : ' is-off'}` },
+        h('div', { className: 'pf-settings-action-head' },
+          h('div', { className: 'pf-settings-row-copy' },
+            h('div', { className: 'pf-settings-row-title' },
+              action.label,
+              action.core ? h('span', { className: 'pf-settings-tag' }, '常驻') : h('span', { className: 'pf-settings-tag pf-settings-tag-muted' }, '情境'),
+              customized ? h('span', { className: 'pf-settings-tag pf-settings-tag-custom' }, '已自定义') : null,
+            ),
+            h('div', { className: 'pf-settings-row-desc' }, action.description),
+          ),
+          h('div', { className: 'pf-settings-action-controls' },
+            h('button', {
+              type: 'button',
+              className: 'pf-settings-linkbtn',
+              onClick: () => toggleExpandAction(action.id),
+            }, expanded ? '收起文案' : `文案 ${lineCount || defaults.length}`),
+            h(SettingsSwitch, {
+              checked: enabled,
+              label: `启用动作：${action.label}`,
+              disabled: locked,
+              onChange: (next) => toggleAction(action.id, next),
+            }),
+          ),
+        ),
+        expanded ? h('div', { className: 'pf-settings-action-body' },
+          h('textarea', {
+            className: 'pf-settings-textarea',
+            rows: Math.min(8, Math.max(3, raw.split(/\r?\n/).length)),
+            value: raw,
+            disabled: locked,
+            spellCheck: false,
+            'aria-label': `${action.label}文案`,
+            onChange: (event) => updateMessage(action.id, event.target.value),
+          }),
+          h('div', { className: 'pf-settings-textarea-meta' },
+            h('span', null, `每行一条，当前共 ${lineCount || defaults.length} 条`),
+            h('span', null, `留空或恢复原文即使用默认 ${defaults.length} 条`),
+          ),
+        ) : null,
+      );
+    });
+
+    const queryLower = searchQuery.trim().toLowerCase();
+    const extraGroups = PIXEL_FISH_EXTRA_TEXT_GROUPS.map((group) => {
+      const matchedItems = group.items.filter((item) => {
+        const customized = isMessageCustomized(draft.messages, item.key);
+        if (onlyCustom && !customized) return false;
+        if (!queryLower) return true;
+        const defaultsText = PIXEL_FISH_TEXT_DEFAULTS[item.key].join(' ').toLowerCase();
+        const draftText = String(draft.messages[item.key] || '').toLowerCase();
+        return item.label.toLowerCase().includes(queryLower) || defaultsText.includes(queryLower) || draftText.includes(queryLower);
+      });
+      if (matchedItems.length === 0) return null;
+      const forceOpen = queryLower.length > 0 || onlyCustom;
+      return h('details', {
+        key: `${group.id}-${forceOpen ? 'open' : 'closed'}`,
+        open: forceOpen || undefined,
+        className: 'pf-settings-card pf-settings-details',
+      },
+        h('summary', null,
+          h('span', null,
+            group.title,
+            h('span', { className: 'pf-settings-summary-count' }, `${matchedItems.length} 组`),
+          ),
+        ),
+        h('div', { className: 'pf-settings-details-body' },
+          h('p', { className: 'pf-settings-details-desc' }, group.description),
+          ...matchedItems.map((item) => {
+            const defaults = PIXEL_FISH_TEXT_DEFAULTS[item.key];
+            const customized = isMessageCustomized(draft.messages, item.key);
+            const raw = Object.prototype.hasOwnProperty.call(draft.messages, item.key)
+              ? draft.messages[item.key]
+              : defaults.join('\n');
+            const lineCount = raw.split(/\r?\n/).filter((line) => line.trim()).length;
+            return h('div', { key: item.key, className: 'pf-settings-extra' },
+              h('label', { className: 'pf-settings-extra-label', htmlFor: `pf-msg-${item.key}` },
+                h('span', { className: 'pf-settings-row-title' },
+                  item.label,
+                  customized ? h('span', { className: 'pf-settings-tag pf-settings-tag-custom' }, '已自定义') : null,
+                ),
+                h('span', { className: 'pf-settings-field-value' }, `${lineCount || defaults.length} 条`),
+              ),
+              h('textarea', {
+                id: `pf-msg-${item.key}`,
+                className: 'pf-settings-textarea',
+                rows: Math.min(6, Math.max(2, raw.split(/\r?\n/).length)),
+                value: raw,
+                disabled: locked,
+                spellCheck: false,
+                onChange: (event) => updateMessage(item.key, event.target.value),
+              }),
+            );
+          }),
+        ),
+      );
+    }).filter(Boolean);
+
+    const statusText = notice
+      ? notice.text
+      : (saving ? '正在保存…' : (!snapshot.writable ? '当前配置只读，无法保存。' : (dirty ? '有未保存的更改，保存后立即生效。' : '配置已与当前鲸娘同步。')));
+    const statusKind = notice ? notice.kind : (dirty ? 'warn' : 'ok');
+    const pillClass = !snapshot.writable ? 'pf-settings-pill is-readonly' : (dirty ? 'pf-settings-pill is-dirty' : 'pf-settings-pill');
+    const pillText = status !== 'ready' ? '正在读取' : (!snapshot.writable ? '只读' : (dirty ? '待保存' : '已同步'));
 
     return h(React.Fragment, null,
       h('style', null, PIXEL_FISH_SETTINGS_CSS),
       h('div', { className: 'pf-settings' },
-        h('div', { className: 'pf-settings-inner' },
-          h('header', { className: 'pf-settings-header' },
-            h('div', null,
-              h('p', { className: 'pf-settings-eyebrow' }, 'PIXEL FISH · PLUGIN SETTINGS'),
-              h('h2', { className: 'pf-settings-title' }, '深海鲸娘'),
-              h('p', { className: 'pf-settings-lede' }, '调好她的大小、爱做的事和嘴上的台词。每一项在保存后立即生效，也会跟随当前 DSH profile 保留下来。'),
-            ),
-            h('span', { className: 'pf-settings-pill' }, status === 'ready' ? '保存即生效' : '正在读取配置'),
-          ),
-          h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-appearance-title' },
-            h('div', { className: 'pf-settings-card-head' },
-              h('h3', { id: 'pf-settings-appearance-title', className: 'pf-settings-card-title' }, '外观与节奏'),
-              h('span', { className: 'pf-settings-card-subtitle' }, '左边是她保存后的实际大小'),
-            ),
-            h('div', { className: 'pf-settings-appearance' },
-              h('div', { className: 'pf-settings-preview' },
-                h('div', { className: 'pf-settings-preview-frame' },
-                  h('img', { src: SPRITES.typing_f1, alt: '鲸娘大小预览', draggable: false, style: { width: `${draft.size}px`, height: `${draft.size}px` } }),
+        h('div', { className: 'pf-settings-top' },
+          h('div', { className: 'pf-settings-top-inner' },
+            h('header', { className: 'pf-settings-header' },
+              h('div', null,
+                h('div', { className: 'pf-settings-title-wrap' },
+                  h('h2', { className: 'pf-settings-title' }, '深海鲸娘'),
+                  h('span', { className: pillClass }, pillText),
                 ),
-                h('span', { className: 'pf-settings-preview-label' }, `${draft.size} px · ${Math.round((draft.size / PIXEL_FISH_SIZE_LIMIT.fallback) * 100)}%`),
-              ),
-              h('div', { className: 'pf-settings-fields' },
-                h('label', { className: 'pf-settings-field' },
-                  h('span', { className: 'pf-settings-field-head' },
-                    h('span', { className: 'pf-settings-field-label' }, '鲸娘大小'),
-                    h('output', { className: 'pf-settings-field-value' }, `${draft.size} px`),
-                  ),
-                  h('input', {
-                    className: 'pf-settings-range',
-                    type: 'range',
-                    min: PIXEL_FISH_SIZE_LIMIT.min,
-                    max: PIXEL_FISH_SIZE_LIMIT.max,
-                    step: 1,
-                    value: draft.size,
-                    disabled: locked,
-                    'aria-label': '鲸娘大小（像素）',
-                    onChange: (event) => updateDraft({ size: Number(event.target.value) }),
-                  }),
-                  h('span', { className: 'pf-settings-field-hint' }, `范围 ${PIXEL_FISH_SIZE_LIMIT.min}–${PIXEL_FISH_SIZE_LIMIT.max} px，默认 ${PIXEL_FISH_SIZE_LIMIT.fallback} px；调大后依旧会吸附边缘和文字平台。`),
-                ),
-                h('label', { className: 'pf-settings-field' },
-                  h('span', { className: 'pf-settings-field-head' },
-                    h('span', { className: 'pf-settings-field-label' }, '气泡停留时长'),
-                    h('output', { className: 'pf-settings-field-value' }, `${draft.bubbleScale.toFixed(1)}×`),
-                  ),
-                  h('input', {
-                    className: 'pf-settings-range',
-                    type: 'range',
-                    min: PIXEL_FISH_BUBBLE_SCALE_LIMIT.min,
-                    max: PIXEL_FISH_BUBBLE_SCALE_LIMIT.max,
-                    step: 0.1,
-                    value: draft.bubbleScale,
-                    disabled: locked,
-                    'aria-label': '气泡停留时长倍率',
-                    onChange: (event) => updateDraft({ bubbleScale: Number(event.target.value) }),
-                  }),
-                  h('span', { className: 'pf-settings-field-hint' }, `以现有停留时间为基准，${PIXEL_FISH_BUBBLE_SCALE_LIMIT.min.toFixed(1)}–${PIXEL_FISH_BUBBLE_SCALE_LIMIT.max.toFixed(1)} 倍可调；每句文案自身的出现概率不变。`),
-                ),
+                h('p', { className: 'pf-settings-lede' }, '调整外观、互动开关与各场景台词；保存后立即生效并随当前 profile 保留。'),
               ),
             ),
-          ),
-          h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-features-title' },
-            h('div', { className: 'pf-settings-card-head' },
-              h('h3', { id: 'pf-settings-features-title', className: 'pf-settings-card-title' }, '互动与特效'),
-              h('span', { className: 'pf-settings-card-subtitle' }, '不想被打扰时，可以只留下安静陪伴'),
+            h('nav', { className: 'pf-settings-tabs', role: 'tablist', 'aria-label': '鲸娘设置分组' },
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': activeTab === 'general',
+                className: `pf-settings-tab${activeTab === 'general' ? ' is-active' : ''}`,
+                onClick: () => setActiveTab('general'),
+              }, '外观与互动', h('span', { className: 'pf-settings-tab-count' }, `${enabledFeaturesCount}/${PIXEL_FISH_FEATURES.length}`)),
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': activeTab === 'actions',
+                className: `pf-settings-tab${activeTab === 'actions' ? ' is-active' : ''}`,
+                onClick: () => setActiveTab('actions'),
+              }, '动作与主文案', h('span', { className: 'pf-settings-tab-count' }, customPrimaryCount > 0 ? `${enabledActionsCount} · 改${customPrimaryCount}` : `${enabledActionsCount}/${PIXEL_FISH_PRIMARY_ACTIONS.length}`)),
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': activeTab === 'dialogs',
+                className: `pf-settings-tab${activeTab === 'dialogs' ? ' is-active' : ''}`,
+                onClick: () => setActiveTab('dialogs'),
+              }, '场景对白', h('span', { className: 'pf-settings-tab-count' }, customExtraCount > 0 ? `改${customExtraCount}/${extraItemsAll.length}` : `${extraItemsAll.length}`)),
             ),
-            ...featureRows,
           ),
-          h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-actions-title' },
-            h('div', { className: 'pf-settings-card-head' },
-              h('h3', { id: 'pf-settings-actions-title', className: 'pf-settings-card-title' }, '动作显隐与主文案'),
-              h('span', { className: 'pf-settings-card-subtitle' }, '关掉的动作不再主动挑选；文案每行一条'),
-            ),
-            ...primaryEditors,
+        ),
+        h('div', { className: 'pf-settings-scroll' },
+          h('div', { className: 'pf-settings-inner' },
+            activeTab === 'general' ? h(React.Fragment, null,
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-appearance-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-settings-appearance-title', className: 'pf-settings-card-title' }, '外观与节奏'),
+                  h('span', { className: 'pf-settings-card-subtitle' }, '左侧按真实像素比例预览'),
+                ),
+                h('div', { className: 'pf-settings-appearance' },
+                  h('div', { className: 'pf-settings-preview' },
+                    h('div', { className: 'pf-settings-preview-frame' },
+                      h('img', { src: SPRITES.typing_f1, alt: '鲸娘大小预览', draggable: false, style: { width: `${draft.size}px`, height: `${draft.size}px` } }),
+                    ),
+                    h('span', { className: 'pf-settings-preview-label' }, `${draft.size} px · ${Math.round((draft.size / PIXEL_FISH_SIZE_LIMIT.fallback) * 100)}%`),
+                  ),
+                  h('div', { className: 'pf-settings-fields' },
+                    h('label', { className: 'pf-settings-field' },
+                      h('span', { className: 'pf-settings-field-head' },
+                        h('span', { className: 'pf-settings-field-label' }, '鲸娘大小'),
+                        h('output', { className: 'pf-settings-field-value' }, `${draft.size} px`),
+                      ),
+                      h('input', {
+                        className: 'pf-settings-range',
+                        type: 'range',
+                        min: PIXEL_FISH_SIZE_LIMIT.min,
+                        max: PIXEL_FISH_SIZE_LIMIT.max,
+                        step: 1,
+                        value: draft.size,
+                        disabled: locked,
+                        style: { '--pf-pct': sizePct },
+                        'aria-label': '鲸娘大小（像素）',
+                        onChange: (event) => updateDraft({ size: Number(event.target.value) }),
+                      }),
+                      h('span', { className: 'pf-settings-field-hint' }, `${PIXEL_FISH_SIZE_LIMIT.min}–${PIXEL_FISH_SIZE_LIMIT.max} px（默认 ${PIXEL_FISH_SIZE_LIMIT.fallback} px），调大后仍正常贴边与踩文字平台。`),
+                    ),
+                    h('label', { className: 'pf-settings-field' },
+                      h('span', { className: 'pf-settings-field-head' },
+                        h('span', { className: 'pf-settings-field-label' }, '气泡停留时长'),
+                        h('output', { className: 'pf-settings-field-value' }, `${draft.bubbleScale.toFixed(1)}×`),
+                      ),
+                      h('input', {
+                        className: 'pf-settings-range',
+                        type: 'range',
+                        min: PIXEL_FISH_BUBBLE_SCALE_LIMIT.min,
+                        max: PIXEL_FISH_BUBBLE_SCALE_LIMIT.max,
+                        step: 0.1,
+                        value: draft.bubbleScale,
+                        disabled: locked,
+                        style: { '--pf-pct': scalePct },
+                        'aria-label': '气泡停留时长倍率',
+                        onChange: (event) => updateDraft({ bubbleScale: Number(event.target.value) }),
+                      }),
+                      h('span', { className: 'pf-settings-field-hint' }, `${PIXEL_FISH_BUBBLE_SCALE_LIMIT.min.toFixed(1)}–${PIXEL_FISH_BUBBLE_SCALE_LIMIT.max.toFixed(1)}× 倍率调节停留时间，不改变台词触发概率。`),
+                    ),
+                  ),
+                ),
+              ),
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-features-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-settings-features-title', className: 'pf-settings-card-title' }, '互动与特效'),
+                  h('span', { className: 'pf-settings-card-subtitle' }, '不想被打扰时可仅保留安静陪伴'),
+                ),
+                ...featureBlocks,
+              ),
+            ) : null,
+            activeTab === 'actions' ? h(React.Fragment, null, ...primaryEditors) : null,
+            activeTab === 'dialogs' ? h(React.Fragment, null,
+              h('div', { className: 'pf-settings-toolbar' },
+                h('input', {
+                  type: 'search',
+                  className: 'pf-settings-search',
+                  placeholder: '搜索场景名或默认台词…',
+                  value: searchQuery,
+                  'aria-label': '搜索场景对白',
+                  onChange: (event) => setSearchQuery(event.target.value),
+                }),
+                h('button', {
+                  type: 'button',
+                  className: `pf-settings-filter-btn${onlyCustom ? ' is-on' : ''}`,
+                  onClick: () => setOnlyCustom((prev) => !prev),
+                }, onlyCustom ? `仅已自定义（${customExtraCount}）` : '仅看已自定义'),
+              ),
+              ...(extraGroups.length > 0
+                ? extraGroups
+                : [h('div', { key: 'empty', className: 'pf-settings-card pf-settings-empty' }, '没有匹配的场景对白。')]),
+            ) : null,
           ),
-          ...extraGroups,
-          h('footer', { className: 'pf-settings-savebar' },
-            h('div', { className: `pf-settings-status is-${notice ? notice.kind : 'info'}`, role: 'status', 'aria-live': 'polite' }, statusText),
+        ),
+        h('footer', { className: 'pf-settings-savebar' },
+          h('div', { className: 'pf-settings-savebar-inner' },
+            h('div', { className: `pf-settings-status is-${statusKind}`, role: 'status', 'aria-live': 'polite' }, statusText),
             h('div', { className: 'pf-settings-actions' },
+              dirty ? h('button', { type: 'button', className: 'pf-settings-btn', disabled: saving, onClick: discardChanges }, '放弃更改') : null,
               h('button', { type: 'button', className: 'pf-settings-btn', disabled: saving || !snapshot.writable || (!dirty && serverKey === defaultsKey), onClick: restoreDefaults }, '恢复默认'),
               h('button', { type: 'button', className: 'pf-settings-btn pf-settings-btn-primary', disabled: locked || !dirty, onClick: save }, saving ? '正在保存…' : '保存并生效'),
             ),
