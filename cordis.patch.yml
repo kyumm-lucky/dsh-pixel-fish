@@ -1,0 +1,4 @@
+# 像素大肥鱼：行为都在客户端半边（client.js），宿主半边只是占位。
+- insert:
+    - id: pixel-fish
+      name: '@local/dsh-pixel-fish'
