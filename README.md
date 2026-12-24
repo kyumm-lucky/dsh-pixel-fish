@@ -6,7 +6,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.4-4d6bfe.svg" alt="DSH ^0.3.0-rc.4">
-    <img src="https://img.shields.io/badge/version-2.16.1-blue.svg" alt="Version 2.16.1">
+    <img src="https://img.shields.io/badge/version-2.16.2-blue.svg" alt="Version 2.16.2">
   </p>
 </div>
 
@@ -109,6 +109,15 @@ npm install
 仓库已包含构建好的 `client.js`，正常使用不需要再次构建。随后在 DSH 的插件管理中将克隆目录作为本地插件添加并启用；若界面尚未显示，请按 DSH 提示重新连接或重启。打开 **设置 → 鲸娘** 即可看到配置页。
 
 > `@deepseek-ai/schemastery` 是 Host 端声明配置 Schema 所需的依赖，`npm install` 会将其装入本项目的 `node_modules`。不要提交该目录。
+
+### 更新
+
+```bash
+cd dsh-pixel-fish
+git pull
+```
+
+仓库已内置构建好的 `client.js`，常规更新不需要重新执行 `npm run build`；若某次更新调整了 `package.json` 依赖，再补跑一次 `npm install`。完成后在 DSH 中执行 **`View → Reload`** 或重启生效。
 
 ### 开发与重建
 
