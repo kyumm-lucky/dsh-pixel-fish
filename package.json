@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pixel-fish",
-  "version": "2.16.0",
+  "version": "2.16.1",
   "description": "深海鲸娘：DeepSeek Harness 的可配置全局像素桌宠，支持动作与特效开关、互动陪伴、气泡文案和实时生效的外观设置。",
   "license": "MIT",
   "author": "Kyumm",
@@ -20,6 +20,9 @@
     "pixel-art"
   ],
   "type": "module",
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
