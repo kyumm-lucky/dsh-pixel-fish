@@ -32,9 +32,13 @@
 
 ## 支持的趣味动画
 
-全套内置 **56 张透明 RGBA 精灵帧**，覆盖工作陪伴、全屏攀爬跳跃、天气道具、打字情绪与可复原的恶作剧：
+全套内置 **56 张透明 RGBA 精灵帧**，以下动图均在隔离环境中基于仓库真实精灵与关键帧录制：
 
 ### 工作陪伴与收工
+
+<p align="center">
+  <img src="assets/demo/work-companion.gif" width="560" alt="工作陪伴与收工动画演示">
+</p>
 
 随当前会话与工具调用状态自动切换动作，**运行超过 2 分钟**会在输入框右上顶沿显示无底块极简线条咖啡徽标 `2m+`（点击可隐藏）。
 
@@ -44,19 +48,21 @@
 
 ### 全区域行走、攀爬与四阶段跳跃
 
-| 蓄力蹲 | 起跳上升 | 空中下落 | 墙面攀爬 | 顶边横爬 | 顶边歇脚 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="assets/sprites/jump_crouch.png" width="84" alt="跳跃蓄力"> | <img src="assets/sprites/jump_up.png" width="84" alt="起跳上升"> | <img src="assets/sprites/jump_fall.png" width="84" alt="空中下落"> | <img src="assets/sprites/climb_f1.png" width="84" alt="墙面攀爬"> | <img src="assets/sprites/ceil_f1.png" width="84" alt="顶边横爬"> | <img src="assets/sprites/ceil_rest.png" width="84" alt="顶边歇脚"> |
+<p align="center">
+  <img src="assets/demo/climb-and-jump.gif" width="560" alt="全区域行走、四阶段跳跃与攀爬动画演示">
+</p>
 
 - **12 帧行走循环**（`w_00`–`w_11`）与 **4 套连贯空闲剧本**（输入框摸鱼 / 侧栏串门捣乱 / 就近墙顶巡逻 / 小憩睡觉）。
+- **四阶段跳跃关键帧**：`jump_crouch` 蓄力蹲 → `jump_up` 起跳上升 → `jump_fall` 空中下落 → `jump_crouch` 落地缓冲。
+- **墙面攀爬与顶边倒挂**：沿左右侧边攀爬、顶边横爬与 `ceil_rest` 闭眼歇脚。
 - **三层可站立地面**：输入框顶沿、输入框内部底栏、窗口最底边（统计栏下方）均可自由走动与停留。
 - **文字专属平台**：侧栏可见文字行可作为跳台踩踏与跳跃，空白区域会自然掉落；遵循单次短跳高度限制，无虚空斜走。
 
 ### 吹泡泡 & 物理小玩具
 
-| 鼓腮蓄力 | 吹出泡泡 | 扑过去轻拍 | 一脚踢飞 | 小鱼干 | 深海海星 |
-| :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="assets/sprites/bubble_prep.png" width="84" alt="吹泡泡蓄力"> | <img src="assets/sprites/bubble_blow.png" width="84" alt="吹出泡泡"> | <img src="assets/sprites/prop_bat.png" width="84" alt="拍打玩具"> | <img src="assets/sprites/prop_kick.png" width="84" alt="踢飞玩具"> | <img src="assets/sprites/prop_fish.png" width="60" alt="小鱼干"> | <img src="assets/sprites/prop_starfish.png" width="60" alt="深海海星"> |
+<p align="center">
+  <img src="assets/demo/bubbles-and-toys.gif" width="560" alt="吹泡泡戳破与小鱼干海星追踢演示">
+</p>
 
 - **吹泡泡给你戳**：空闲时连续鼓腮吹出 3–4 颗虹彩半透明泡泡（场上最多 10 颗）；鼠标**划过或点击**泡泡会「啵」地炸出飞散水珠。
 - **追小鱼干 / 深海海星**：玩具自带重力、滚动旋转、撞墙及三层地面弹跳；可直接**拖拽甩飞**，鲸娘会跑过去拍两下或踢飞（28 秒无人理会后自动淡出）。
@@ -64,8 +70,7 @@
 ### 深海天气与撑伞漫步
 
 <p align="center">
-  <img src="assets/sprites/umbrella_walk1.png" width="108" alt="撑蕾丝洋伞迈步帧 1">
-  <img src="assets/sprites/umbrella_walk2.png" width="108" alt="撑蕾丝洋伞迈步帧 2">
+  <img src="assets/demo/weather-umbrella.gif" width="560" alt="像素雪与深海气泡雨撑伞漫步演示">
 </p>
 
 - 随机触发全屏极淡、零点击阻挡（`pointer-events: none`）的**像素雪花**或**深海气泡雨**，每场持续 `22–30 秒`。
@@ -73,9 +78,9 @@
 
 ### 打字陪写、情绪与睡眠
 
-| 抱头惊慌 1 | 抱头惊慌 2 | 犯困半睁 | 点头打盹 | 原地偷看 | 鼓脸生气 | 哈欠入睡 | 呼吸熟睡 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="assets/sprites/panic_f1.png" width="76" alt="抱头惊慌帧 1"> | <img src="assets/sprites/panic_f2.png" width="76" alt="抱头惊慌帧 2"> | <img src="assets/sprites/doze_f1.png" width="76" alt="犯困半睁"> | <img src="assets/sprites/doze_f2.png" width="76" alt="闭眼点头打盹"> | <img src="assets/sprites/peek.png" width="76" alt="原地偷看"> | <img src="assets/sprites/pout.png" width="76" alt="鼓脸生气"> | <img src="assets/sprites/sleepy_yawn.png" width="76" alt="哈欠犯困"> | <img src="assets/sprites/sleep_00.png" width="76" alt="呼吸熟睡"> |
+<p align="center">
+  <img src="assets/demo/typing-and-moods.gif" width="560" alt="狂删字抱头、停顿打盹与呼吸熟睡演示">
+</p>
 
 - **狂删字抱头围观**：只监测按键节奏（不读取内容），在输入框 1.6 秒内连按 **3 次 `Backspace` / `Delete`** 即切换抱头双帧并飘 `❓` / `↩️`。
 - **输入停顿打盹**：输入框留有内容且停手超过 **10 秒**（会话未运行），会在输入框旁循环「半睁 → 闭眼点头」小鸡啄米打盹；继续输入、删除、发送或点击立刻惊醒。
