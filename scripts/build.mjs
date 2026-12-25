@@ -14,6 +14,7 @@ const ACTION_SPRITES = [
   'prop_bat', 'prop_kick',
   'umbrella_walk1', 'umbrella_walk2',
   'prop_parachute_jelly',
+  'sign_hold', 'dizzy', 'sunglasses', 'swim_f1',
 ]
 const PROP_SPRITES = ['prop_fish', 'prop_starfish']
 const WALK_SPRITES = Array.from({ length: 12 }, (_, index) => `w_${String(index).padStart(2, '0')}`)

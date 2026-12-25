@@ -1,5 +1,5 @@
 /**
- * @local/dsh-pixel-fish —— 深海鲸娘全局桌宠版（2.16.1 · 可配置外观、动作、互动特效与对白）。
+ * @local/dsh-pixel-fish —— 深海鲸娘全局桌宠版（2.17.0 · 可配置外观、动作、互动特效与对白）。
  *
  * 架构与行为：
  *   · 全局唯一 1 只 position: fixed 鲸娘（44×44px）常驻 document.body，不随会话切换销毁或重建；
@@ -58,6 +58,7 @@
   const TOY_SPAWN_MIN_MS = 78000;           // 自动滚出道具最小间隔
   const TOY_SPAWN_MAX_MS = 128000;          // 自动滚出道具最大间隔
   const MAX_SOAP_BUBBLES = 10;              // 场上同时飘浮泡泡上限
+  const GIANT_BUBBLE_CHANCE = 0.22;         // 吹泡泡时触发超级大泡泡的概率
   const BACKSPACE_PANIC_WINDOW_MS = 1600;   // 连续删字判定窗口
   const BACKSPACE_PANIC_COUNT = 3;          // 连按几次 Backspace 抱头围观
   const BACKSPACE_PANIC_HOLD_MS = 1450;     // 停手后抱头多停留多久
@@ -124,6 +125,20 @@
   const PARACHUTE_OPEN_MIN_CLEAR_PX = 42;
   const PARACHUTE_TERMINAL_VY = 112;
   const PARACHUTE_LINES = ['开伞——', '浮起来啦', '水母接住我！', '慢慢飘～'];
+  const QUOTA_WARN_PCT = 20;
+  const QUOTA_CRIT_PCT = 10;
+  const CONTEXT_WARN_TOKENS = 150000;
+  const CONTEXT_CRIT_TOKENS = 250000;
+  const USAGE_ALERT_COOLDOWN_MS = 180000;
+  const DIZZY_ERROR_STREAK = 3;
+  const DIZZY_FALL_STREAK = 2;
+  const DIZZY_FALL_WINDOW_MS = 25000;
+  const DIZZY_HOOK_POKES = 5;
+  const DIZZY_HOOK_WINDOW_MS = 4000;
+  const DIZZY_DURATION_MS = 8500;
+  const COOL_TASK_SEC = 180;
+  const BUG_MAX_ACTIVE = 2;
+  const BUG_LIFE_MS = 22000;
   const TRAILING_BADGE_RE = /^(刚刚|\d+\s*(?:秒|分钟|小时|天|周|月|年)|\d+)$/;
 
   // ── 全套重新设计的动作定义与毒舌女仆文案 ──
@@ -397,6 +412,27 @@
   const ERROR_LINES = ['嘶——你这又写炸了', '报错啦，我就知道要出事'];
   const TURBO_DBL_LINES = ['催催催，马上给你加速！', '行行行，开二倍速行了吧'];
   const TURBO_TRI_LINES = ['全速模式启动，别眨眼！！', '连点三次？你当抽奖呢！！'];
+  const DIZZY_LINES = ['天旋地转…本鲸快变成蚊香了', '别甩啦，脑壳都在转圈', '连环报错攻击，我先晕会儿…'];
+  const REVIVE_LINES = ['呼…复活！下次轻点啊', '算你还有良心，勉强醒了', '回血完成，别再折腾我啦'];
+  const SUNGLASSES_LINES = ['三分钟零报错，本鲸镇场 😎', '这波稳得像深海暗流，记一功', '大活搞定，墨镜一戴谁也不爱'];
+  const FISHING_LINES = ['甩一竿，看看今天咬不咬钩', '稳住别动，好像有动静了！', '让我从代码海里钓点好东西'];
+  const BUG_HUNT_LINES = ['抓到一只漏网虫！啪叽！', '这小甲虫跑得还挺快，+1', '清场完毕，别再放 BUG 出来了'];
+  const USAGE_ALERT_LINES = ['额度有点紧，省着点烧啦', '上下文快鼓成鲸鱼了，该 /compact 咯', '先提醒你一句，别等爆额度才喊我'];
+
+  function detectSeasonalTheme(now = new Date()) {
+    const m = now.getMonth() + 1;
+    const d = now.getDate();
+    const y = now.getFullYear();
+    if (m === 12 && d >= 24 && d <= 26) return 'christmas';
+    if (m === 10 && d === 24) return 'coder';
+    if (m === 1 && d >= 1 && d <= 3) return 'newyear';
+    if ((y === 2026 && m === 2 && d >= 16 && d <= 23) || (y === 2027 && m === 2 && d >= 5 && d <= 12)) return 'newyear';
+    return null;
+  }
+  function getFridayCountdownMinutes(now = new Date()) {
+    if (now.getDay() !== 5 || now.getHours() !== 17) return null;
+    return Math.max(1, 60 - now.getMinutes());
+  }
 
   /* __PF_SETTINGS__ */
 
@@ -561,6 +597,11 @@ body[data-ds-dark-theme] .pf-global-pet {
   height: 100%;
   transform-origin: center bottom;
 }
+.pf-pet-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
 .pf-pet-img {
   width: 100%;
   height: 100%;
@@ -571,10 +612,10 @@ body[data-ds-dark-theme] .pf-global-pet {
   -webkit-user-drag: none;
   display: block;
 }
-.pf-pet-facing-left .pf-pet-img { transform: scaleX(-1); }
+.pf-pet-facing-left .pf-pet-body { transform: scaleX(-1); }
 
 /* 被拎起时稳住头部不左右甩摆，用不规则垂直扯动 + 急促交替蹬腿表达挣扎（气泡自动隐藏） */
-.pf-global-pet.pf-is-dragging .pf-pet-sprite-wrap > img {
+.pf-global-pet.pf-is-dragging .pf-pet-body {
   animation: pf-dangle-struggle 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
 }
 @keyframes pf-dangle-struggle {
@@ -1207,30 +1248,40 @@ body[data-ds-dark-theme] .pf-wall-hook.pf-hook-hot {
   100% { transform: rotate(0deg); }
 }
 
-/* 可戳破半透明深海泡泡 */
+/* 可戳破正圆虹彩深海泡泡（使用 SVG circle + corner-shape: round，避免宿主 squircle 样式把它压成圆角方块） */
 .pf-soap-bubble {
   position: fixed;
   left: 0;
   top: 0;
-  border-radius: 999px;
+  border-radius: 50%;
+  corner-shape: round;
+  box-sizing: border-box;
   pointer-events: auto;
   cursor: pointer;
   z-index: 46;
-  background:
-    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.16) 24%, rgba(147, 197, 253, 0.22) 56%, rgba(196, 181, 253, 0.26) 80%, rgba(56, 189, 248, 0.42) 100%);
-  border: 1px solid rgba(186, 230, 253, 0.82);
-  box-shadow: inset -2px -3px 6px rgba(167, 139, 250, 0.28), inset 2px 2px 5px rgba(255, 255, 255, 0.65), 0 2px 8px rgba(56, 189, 248, 0.16);
+  background: transparent;
+  filter: drop-shadow(0 2px 6px rgba(56, 189, 248, 0.24));
   transform-origin: center center;
   will-change: transform, opacity;
   transition: opacity 180ms ease;
 }
+.pf-soap-bubble.pf-giant-bubble {
+  filter: drop-shadow(0 4px 14px rgba(56, 189, 248, 0.34));
+}
+.pf-soap-bubble svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
 .pf-soap-bubble.pf-bubble-popping {
   pointer-events: none;
-  animation: pf-bubble-pop 190ms ease-out forwards;
+  animation: pf-bubble-pop 200ms ease-out forwards;
 }
 @keyframes pf-bubble-pop {
-  0%   { opacity: 0.92; filter: brightness(1.1); }
-  100% { opacity: 0; filter: brightness(1.35); }
+  0%   { opacity: 0.94; filter: brightness(1.12); }
+  100% { opacity: 0; filter: brightness(1.38); }
 }
 .pf-bubble-drop {
   position: fixed;
@@ -1238,7 +1289,8 @@ body[data-ds-dark-theme] .pf-wall-hook.pf-hook-hot {
   top: 0;
   width: 4px;
   height: 4px;
-  border-radius: 999px;
+  border-radius: 50%;
+  corner-shape: round;
   background: rgba(125, 211, 252, 0.9);
   box-shadow: 0 0 3px rgba(255, 255, 255, 0.85);
   pointer-events: none;
@@ -1315,7 +1367,8 @@ body[data-ds-dark-theme] .pf-weather-flake {
   bottom: -16px;
   width: var(--pf-sz, 6px);
   height: var(--pf-sz, 6px);
-  border-radius: 999px;
+  border-radius: 50%;
+  corner-shape: round;
   border: 1px solid rgba(56, 189, 248, 0.48);
   background: radial-gradient(circle at 32% 30%, rgba(255, 255, 255, 0.68), rgba(125, 211, 252, 0.14) 70%);
   animation: pf-wbubble-rise var(--pf-dur, 8s) linear var(--pf-delay, 0s) infinite;
@@ -1330,6 +1383,189 @@ body[data-ds-dark-theme] .pf-weather-bubble {
   88%  { opacity: 0.52; }
   100% { transform: translate3d(var(--pf-drift, -22px), calc(-100vh - 30px), 0); opacity: 0; }
 }
+
+/* ─────────────── 2.6 新动作、举牌提醒、钓鱼、捉虫与节日挂件 ─────────────── */
+.pf-pet-sprite-wrap.pf-dizzy-wobble {
+  transform-origin: 50% 80%;
+  animation: pf-dizzy-wobble 1.1s ease-in-out infinite;
+}
+@keyframes pf-dizzy-wobble {
+  0%, 100% { transform: translateY(1px) rotate(-3deg); }
+  50%      { transform: translateY(0) rotate(3deg); }
+}
+.pf-pet-sprite-wrap.pf-cool-pose {
+  animation: pf-cool-pose 700ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+@keyframes pf-cool-pose {
+  0%   { transform: translateY(3px) scale(0.95); }
+  55%  { transform: translateY(-4px) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+.pf-pet-sprite-wrap.pf-swim-glide {
+  animation: pf-swim-glide 1.8s ease-in-out infinite;
+}
+@keyframes pf-swim-glide {
+  0%, 100% { transform: translateY(-1.5px) rotate(-2deg); }
+  50%      { transform: translateY(2.2px) rotate(2deg); }
+}
+
+/* 举牌动态文字卡片（居中挂在鲸娘前方，确保 44px 小尺寸也清晰可读且不随朝向镜像） */
+.pf-sign-card {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%) scale(0.92);
+  padding: 2px 6px;
+  min-width: 44px;
+  max-width: 112px;
+  border: 1.5px solid #9a6b3e;
+  border-radius: 5px;
+  background: #fffdf8;
+  color: #1f2937;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.pf-sign-card.pf-sign-show {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+.pf-sign-card.pf-sign-warn {
+  border-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
+}
+.pf-sign-card.pf-sign-crit {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #991b1b;
+}
+body[data-ds-dark-theme] .pf-sign-card {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* 节日头饰 SVG 叠加（位于 .pf-pet-body 内，与精灵同翻转、同抖动、同动画，贴合头顶发带） */
+.pf-hat-overlay {
+  position: absolute;
+  left: var(--pf-hat-x, 50%);
+  top: var(--pf-hat-y, 21%);
+  width: var(--pf-hat-w, 38%);
+  height: var(--pf-hat-h, 30%);
+  transform: translate(-50%, -80%) rotate(var(--pf-hat-rot, -10deg));
+  transform-origin: 50% 86%;
+  pointer-events: none;
+  z-index: 3;
+  display: none;
+  filter: drop-shadow(0 1px 1.2px rgba(15, 23, 42, 0.18));
+}
+.pf-hat-overlay.pf-hat-show { display: block; }
+.pf-hat-overlay svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pf-pet-facing-left .pf-hat-overlay text { transform-box: fill-box; transform-origin: center; transform: scaleX(-1); }
+
+/* 深海钓鱼 SVG 层（位于 .pf-pet-body 内，与手部像素级锁死，自动随翻转/浮动/缩放同步） */
+.pf-fishing-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  overflow: visible;
+}
+.pf-fishing-layer svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pf-fishing-bobber {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: pf-bobber-idle 1.4s ease-in-out infinite;
+}
+.pf-fishing-layer.pf-fishing-bite .pf-fishing-bobber {
+  animation: pf-bobber-bite 160ms ease-in-out infinite;
+}
+.pf-fishing-layer.pf-fishing-bite .pf-fishing-line {
+  animation: pf-line-tug 160ms ease-in-out infinite;
+}
+@keyframes pf-bobber-idle {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(2.2px); }
+}
+@keyframes pf-bobber-bite {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(6px); }
+}
+@keyframes pf-line-tug {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(3px); }
+}
+
+/* 钓上来的破拖鞋飞出弹跳动画 */
+.pf-slipper-prop {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 22px;
+  pointer-events: none;
+  z-index: 46;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.25));
+  animation: pf-slipper-toss 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+.pf-slipper-prop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@keyframes pf-slipper-toss {
+  0%   { transform: translate3d(0, 12px, 0) rotate(-35deg) scale(0.4); opacity: 0; }
+  14%  { transform: translate3d(var(--pf-sx1, -6px), -26px, 0) rotate(120deg) scale(1.08); opacity: 1; }
+  32%  { transform: translate3d(var(--pf-sx2, -16px), 6px, 0) rotate(260deg) scale(1); opacity: 1; }
+  44%  { transform: translate3d(var(--pf-sx3, -20px), -5px, 0) rotate(310deg) scale(1); opacity: 1; }
+  54%  { transform: translate3d(var(--pf-sx3, -20px), 6px, 0) rotate(340deg) scale(1); opacity: 1; }
+  84%  { transform: translate3d(var(--pf-sx3, -20px), 6px, 0) rotate(340deg) scale(1); opacity: 1; }
+  100% { transform: translate3d(var(--pf-sx3, -20px), 10px, 0) rotate(350deg) scale(0.85); opacity: 0; }
+}
+
+/* 报错乱爬 SVG 小甲虫 */
+.pf-crawl-bug {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 18px;
+  height: 18px;
+  z-index: 46;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25));
+  transition: opacity 320ms ease;
+}
+.pf-crawl-bug svg { width: 100%; height: 100%; display: block; }
+.pf-crawl-bug .pf-bug-legs {
+  transform-origin: center center;
+  animation: pf-bug-scurry 140ms steps(2) infinite;
+}
+@keyframes pf-bug-scurry {
+  0%   { transform: translateY(-0.5px); }
+  100% { transform: translateY(0.5px); }
+}
+.pf-crawl-bug.pf-bug-squished {
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 180ms ease-out, opacity 360ms ease;
+}
+
+/* 试播台打开时将鲸娘及特效层临时置顶至设置弹窗之上（关闭设置或折叠试播台自动恢复） */
+body.pf-preview-front .pf-weather-layer { z-index: 100001; }
+body.pf-preview-front .pf-wall-hook { z-index: 100002; }
+body.pf-preview-front .pf-global-pet { z-index: 100003; }
+body.pf-preview-front .pf-fishing-layer { z-index: 100003; }
+body.pf-preview-front .pf-soap-bubble,
+body.pf-preview-front .pf-bubble-drop,
+body.pf-preview-front .pf-toy-prop,
+body.pf-preview-front .pf-crawl-bug,
+body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
 /* ─────────────── 3. 底部统计栏：本轮用时 ─────────────── */
 .pf-elapsed-stat {
@@ -1374,7 +1610,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
       function apply(ctx) {
         const settingsForm = ctx.configForms.get(PIXEL_FISH_CONFIG_NAMESPACE);
-        const PixelFishSettings = createPixelFishSettingsView(React, settingsForm);
+        let previewHandler = null;
+        const PixelFishSettings = createPixelFishSettingsView(
+          React,
+          settingsForm,
+          (id) => (previewHandler ? previewHandler(id) : { ok: false, kind: 'warn', message: '鲸娘尚未挂载。' }),
+        );
         ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
           id: PIXEL_FISH_CONFIG_NAMESPACE,
@@ -1408,8 +1649,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           const petEl = fromHTML([
             '<div class="pf-global-pet" data-pf-ui="global-pet">',
             '<div class="pf-pet-figure" role="button" tabindex="0" aria-label="点击或拖拽深海鲸娘" title="戳呆毛/身体/尾巴、双击加速、拖到任意位置或吸到窗口边缘攀爬">',
-            '<div class="pf-pet-orient"><div class="pf-pet-sprite-wrap"><img class="pf-pet-img" alt="" draggable="false"></div></div>',
+            '<div class="pf-pet-orient"><div class="pf-pet-sprite-wrap"><div class="pf-pet-body"><img class="pf-pet-img" alt="" draggable="false"><div class="pf-hat-overlay" aria-hidden="true"></div></div></div></div>',
             '</div>',
+            '<div class="pf-sign-card" data-pf-ui="sign-card" aria-hidden="true"></div>',
             '<div class="pf-pet-thought" title="点击换一句毒舌吐槽">',
             '<span class="pf-status-shimmer" data-pf-copy></span>',
             '<span class="pf-think-dots" aria-hidden="true"><span></span><span></span><span></span></span>',
@@ -1419,7 +1661,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           const figureEl = petEl.querySelector('.pf-pet-figure');
           const orientEl = petEl.querySelector('.pf-pet-orient');
           const wrapEl = petEl.querySelector('.pf-pet-sprite-wrap');
+          const bodyEl = petEl.querySelector('.pf-pet-body');
           const imgEl = petEl.querySelector('.pf-pet-img');
+          const hatEl = petEl.querySelector('.pf-hat-overlay');
+          const signCardEl = petEl.querySelector('.pf-sign-card');
           const thoughtEl = petEl.querySelector('.pf-pet-thought');
           const statusText = petEl.querySelector('[data-pf-copy]');
           document.body.append(petEl);
@@ -1427,7 +1672,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           const hookEl = document.createElement('div');
           hookEl.className = 'pf-wall-hook';
           hookEl.setAttribute('data-pf-ui', 'wall-hook');
-          hookEl.title = '拖拽挂上安静休息，双击摘下';
+          hookEl.title = '拖拽挂上安静休息；双击章鱼摘下，连戳鲸娘 5 次会晕倒';
           hookEl.innerHTML = [
             '<svg viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',
             '<defs>',
@@ -2151,6 +2396,16 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 weatherNextTimer = null;
                 if (!previous.disabledFeatures.includes('weather')) stopWeather(true);
               } else if (previous.disabledFeatures.includes('weather')) scheduleNextWeather(true);
+              if (!featureEnabled('seasonalProps')) {
+                if (hatEl) hatEl.classList.remove('pf-hat-show');
+              } else if (previous.disabledFeatures.includes('seasonalProps')) {
+                refreshSeasonalHat(true);
+              }
+              if (!featureEnabled('fishing') && fishingActive) stopFishing(true);
+              if (!featureEnabled('bugHunt') && crawlBugs.length > 0) {
+                while (crawlBugs.length > 0) removeCrawlBug(crawlBugs[0], true);
+              }
+              if (!featureEnabled('usageAlert') && signCardTone !== 'friday') hideSignCard();
               if (next.size !== previous.size) {
                 keepPetInBounds();
                 applyTransform();
@@ -2183,6 +2438,30 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           let weatherNextTimer = null;
           let firstWeatherDone = false;
           let firstToyDone = false;
+
+          // 新动作与互动状态（举牌 / 预警 / 晕倒 / 酷炫收工 / 钓鱼 / 捉虫 / 节日挂件）
+          let signCardTimer = null;
+          let signCardTone = '';
+          let signPoseActive = false;
+          let lastUsageAlertCheckAt = 0;
+          let lastUsageAlertAt = 0;
+          let quotaAlertLevel = 0;
+          let contextAlertLevel = 0;
+          let errorStreak = 0;
+          let sessionHadError = false;
+          let hardFallTimes = [];
+          let hookPokeTimes = [];
+          let fishingActive = false;
+          let fishingEl = null;
+          let fishingTimers = [];
+          let fishingFacingLeft = false;
+          const crawlBugs = [];
+          let crawlBugRaf = null;
+          let crawlBugLastTs = 0;
+          let bugChasing = null;
+          let activeSeasonalTheme = null;
+          let lastFridaySignAt = 0;
+          let seasonalCheckTimer = null;
           let umbrellaMode = false;
 
           // ── 搞破坏工具（纯视觉临时变换 + 独立贴纸/脚印，全部可复原）──
@@ -3349,6 +3628,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             petEl.classList.remove('pf-surf-ground', 'pf-surf-ledge', 'pf-surf-leftWall', 'pf-surf-rightWall', 'pf-surf-ceiling', 'pf-surf-air', 'pf-surf-peek');
             petEl.classList.add(`pf-surf-${surface}`);
             petEl.classList.toggle('pf-is-working', mode === 'working');
+            syncHatVisibility();
+            if (fishingActive) repositionFishing();
             updateBubbleSide();
           }
           function showBubble(text, ms = 2200, styleMode = 'normal') {
@@ -3622,7 +3903,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             wrapEl.className = cls ? `pf-pet-sprite-wrap ${cls}` : 'pf-pet-sprite-wrap';
           }
           function playRx(cls) {
-            wrapEl.classList.remove('pf-react-jump', 'pf-react-shy', 'pf-react-spin', 'pf-react-tail', 'pf-react-err', 'pf-react-wake', 'pf-sleep-settle', 'pf-sleep-nudge', 'pf-pause-nod', 'pf-stretch-wake', 'pf-yawn-anim', 'pf-flop-anim', 'pf-surf-wobble', 'pf-pout-anim', 'pf-jump-crouch', 'pf-jump-land', 'pf-bubble-prep-anim', 'pf-bubble-blow-anim', 'pf-panic-shake', 'pf-doze-nod', 'pf-prop-bat-anim', 'pf-prop-kick-anim', 'pf-umbrella-bob', 'pf-hook-swing-sm', 'pf-hook-swing-md', 'pf-hook-swing-lg');
+            wrapEl.classList.remove('pf-react-jump', 'pf-react-shy', 'pf-react-spin', 'pf-react-tail', 'pf-react-err', 'pf-react-wake', 'pf-sleep-settle', 'pf-sleep-nudge', 'pf-pause-nod', 'pf-stretch-wake', 'pf-yawn-anim', 'pf-flop-anim', 'pf-surf-wobble', 'pf-pout-anim', 'pf-jump-crouch', 'pf-jump-land', 'pf-bubble-prep-anim', 'pf-bubble-blow-anim', 'pf-panic-shake', 'pf-doze-nod', 'pf-prop-bat-anim', 'pf-prop-kick-anim', 'pf-umbrella-bob', 'pf-hook-swing-sm', 'pf-hook-swing-md', 'pf-hook-swing-lg', 'pf-dizzy-wobble', 'pf-cool-pose', 'pf-swim-glide');
             void wrapEl.offsetWidth;
             wrapEl.classList.add(cls);
           }
@@ -3632,6 +3913,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             const tick = () => {
               if (disposed) return;
               imgEl.src = SPRITES[frames[frameIdx % frames.length]];
+              syncHatVisibility();
               frameIdx += 1;
               if (frames.length > 1 && !reducedMotion()) {
                 frameTimer = window.setTimeout(tick, frameMs / (useSpeedMul ? speedMul : 1));
@@ -3742,6 +4024,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
 
           function enterSleep(withSettle = false) {
+            stopFishing(true);
+            hideSignCard(false);
             stopMove();
             clearSeqTimers();
             stopBehaviorTimer();
@@ -3814,6 +4098,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function enterPout(durationMs = POUT_DURATION_MS, customText = null) {
             if (disposed || isDragging) return;
+            stopFishing(true);
+            hideSignCard(false);
             stopMove();
             clearSeqTimers();
             stopBehaviorTimer();
@@ -3919,9 +4205,19 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
             const finishLand = (impactVy) => {
               const hardFall = !usedParachute && (impactVy >= THROW_POUT_SPEED || (posY - startY >= 170 && impactVy >= 380));
-              if (hardFall && !wasRunningInSession) {
-                enterPout(POUT_DURATION_MS, '摔疼了！');
-                return;
+              if (hardFall) {
+                const nowFall = Date.now();
+                hardFallTimes = hardFallTimes.filter((t) => nowFall - t < DIZZY_FALL_WINDOW_MS);
+                hardFallTimes.push(nowFall);
+                if (hardFallTimes.length >= DIZZY_FALL_STREAK) {
+                  hardFallTimes = [];
+                  enterDizzy('连摔两次…眼冒金星了！', DIZZY_DURATION_MS);
+                  return;
+                }
+                if (!wasRunningInSession) {
+                  enterPout(POUT_DURATION_MS, '摔疼了！');
+                  return;
+                }
               }
               if (wasRunningInSession) {
                 setWorkAction(pickWorkAction(), null, null, 0);
@@ -4612,23 +4908,34 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             rec.el.classList.add('pf-bubble-popping');
             window.setTimeout(() => rec.el.remove(), 200);
             if (!reducedMotion()) {
-              const drops = 5;
+              const drops = rec.giant ? 12 : 5;
+              const dMin = rec.giant ? 24 : 12;
+              const dMax = rec.giant ? 48 : 22;
               for (let i = 0; i < drops; i += 1) {
-                const ang = (Math.PI * 2 * i) / drops + randRange(-0.25, 0.25);
-                const dist = randRange(12, 22);
+                const ang = (Math.PI * 2 * i) / drops + randRange(-0.22, 0.22);
+                const dist = randRange(dMin, dMax);
                 const d = document.createElement('span');
                 d.className = 'pf-bubble-drop';
                 d.setAttribute('data-pf-ui', 'bubble-drop');
-                d.style.left = `${(cx - 2).toFixed(1)}px`;
-                d.style.top = `${(cy - 2).toFixed(1)}px`;
+                const dropSz = rec.giant ? randRange(4.5, 7) : 4;
+                d.style.width = `${dropSz.toFixed(1)}px`;
+                d.style.height = `${dropSz.toFixed(1)}px`;
+                d.style.left = `${(cx - dropSz * 0.5).toFixed(1)}px`;
+                d.style.top = `${(cy - dropSz * 0.5).toFixed(1)}px`;
                 d.style.setProperty('--pf-dx', `${(Math.cos(ang) * dist).toFixed(1)}px`);
                 d.style.setProperty('--pf-dy', `${(Math.sin(ang) * dist).toFixed(1)}px`);
                 document.body.append(d);
-                window.setTimeout(() => d.remove(), 400);
+                window.setTimeout(() => d.remove(), 420);
               }
             }
-            if (byUser && !disposed && mode !== 'sleeping' && !isDragging && Math.random() < 0.35) {
-              spawnParticles(['✨']);
+            if (byUser && !disposed && mode !== 'sleeping' && !isDragging) {
+              if (rec.giant) {
+                playRx('pf-react-jump');
+                spawnParticles(['💦', '✨', '🫧']);
+                showBubble('哇！超级大泡泡炸啦！', 1800, 'react');
+              } else if (Math.random() < 0.35) {
+                spawnParticles(['✨']);
+              }
             }
             if (soapBubbles.length === 0) stopSoapBubbleLoop();
           }
@@ -4645,11 +4952,18 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               const b = soapBubbles[i];
               b.age += dt * 1000;
               b.y -= b.vy * dt;
-              b.x += Math.sin(b.age * 0.0028 + b.phase) * b.sway * dt + b.vx * dt;
-              b.vx *= Math.pow(0.28, dt);
-              const scale = b.age < 260 ? (0.45 + 0.55 * (b.age / 260)) : 1;
-              b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) scale(${scale.toFixed(2)})`;
-              if (b.y < -30 || b.age >= b.lifeMs || now - b.bornPerf > b.lifeMs + 400) {
+              b.x += Math.sin(b.age * (b.giant ? 0.0019 : 0.0028) + b.phase) * b.sway * dt + b.vx * dt;
+              b.vx *= Math.pow(b.giant ? 0.22 : 0.28, dt);
+              const growMs = b.giant ? 520 : 260;
+              const growBase = b.giant ? 0.18 : 0.45;
+              const baseScale = b.age < growMs ? (growBase + (1 - growBase) * (b.age / growMs)) : 1;
+              if (b.giant && b.age >= growMs) {
+                const wob = Math.sin(b.age * 0.0042 + b.phase) * 0.035;
+                b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) scale(${(baseScale + wob).toFixed(3)}, ${(baseScale - wob).toFixed(3)})`;
+              } else {
+                b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) scale(${baseScale.toFixed(3)})`;
+              }
+              if (b.y < -b.size - 16 || b.age >= b.lifeMs || now - b.bornPerf > b.lifeMs + 400) {
                 popSoapBubble(b, false);
               }
             }
@@ -4657,27 +4971,47 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             else soapBubbleRaf = null;
           }
 
-          function spawnSoapBubble(originX, originY, dirX = 1) {
+          let soapBubbleSeq = 0;
+          function spawnSoapBubble(originX, originY, dirX = 1, giant = false) {
             if (disposed || reducedMotion()) return;
             while (soapBubbles.length >= MAX_SOAP_BUBBLES) popSoapBubble(soapBubbles[0], false);
-            const size = randRange(12, 20);
+            const size = giant ? randRange(54, 78) : randRange(13, 21);
+            const gid = `pf-sb-${++soapBubbleSeq}`;
             const el = document.createElement('div');
-            el.className = 'pf-soap-bubble';
+            el.className = giant ? 'pf-soap-bubble pf-giant-bubble' : 'pf-soap-bubble';
             el.setAttribute('data-pf-ui', 'soap-bubble');
             el.style.width = `${size.toFixed(1)}px`;
             el.style.height = `${size.toFixed(1)}px`;
-            el.title = '戳破泡泡';
+            el.title = giant ? '戳破超级大泡泡！' : '戳破泡泡';
+            const strokeW = giant ? 1.5 : 3.4;
+            el.innerHTML = [
+              '<svg viewBox="0 0 100 100" fill="none">',
+              '<defs>',
+              `<radialGradient id="${gid}" cx="32%" cy="28%" r="68%">`,
+              '<stop offset="0%" stop-color="rgba(255,255,255,0.92)"/>',
+              '<stop offset="22%" stop-color="rgba(255,255,255,0.16)"/>',
+              '<stop offset="60%" stop-color="rgba(147,197,253,0.18)"/>',
+              '<stop offset="84%" stop-color="rgba(196,181,253,0.28)"/>',
+              '<stop offset="100%" stop-color="rgba(56,189,248,0.48)"/>',
+              '</radialGradient>',
+              '</defs>',
+              `<circle cx="50" cy="50" r="47" fill="url(#${gid})" stroke="rgba(186,230,253,0.88)" stroke-width="${strokeW}"/>`,
+              '<path d="M26 39 A28 28 0 0 1 46 21" stroke="rgba(255,255,255,0.88)" stroke-width="5" stroke-linecap="round"/>',
+              '<circle cx="68" cy="70" r="5" fill="rgba(255,255,255,0.48)"/>',
+              '</svg>',
+            ].join('');
             const rec = {
               el,
               size,
+              giant,
               x: originX - size * 0.5,
               y: originY - size * 0.5,
-              vx: dirX * randRange(24, 52),
-              vy: randRange(22, 40),
-              sway: randRange(14, 28),
+              vx: dirX * (giant ? randRange(28, 46) : randRange(24, 52)),
+              vy: giant ? randRange(12, 20) : randRange(22, 40),
+              sway: giant ? randRange(18, 30) : randRange(14, 28),
               phase: Math.random() * Math.PI * 2,
               age: 0,
-              lifeMs: randRange(6800, 9200),
+              lifeMs: giant ? randRange(9500, 12500) : randRange(6800, 9200),
               bornPerf: performance.now(),
               popped: false,
             };
@@ -4688,7 +5022,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             el.addEventListener('pointerenter', onPop);
             el.addEventListener('pointerdown', onPop);
             el.addEventListener('click', onPop);
-            el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${rec.y.toFixed(1)}px, 0) scale(0.45)`;
+            el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${rec.y.toFixed(1)}px, 0) scale(${giant ? '0.18' : '0.45'})`;
             document.body.append(el);
             soapBubbles.push(rec);
             if (soapBubbleRaf === null) {
@@ -4697,9 +5031,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             }
           }
 
-          function startBlowBubbles() {
-            if (disposed || isDragging || isInteracting || wasRunningInSession || panicActive || dozeActive || reducedMotion() || !featureEnabled('soapBubbles')) return false;
-            if (surface !== 'ground' && surface !== 'ledge') return false;
+          function startBlowBubbles(forceGiant = null, ignoreBusy = false) {
+            if (disposed || (!ignoreBusy && (isDragging || isInteracting || wasRunningInSession)) || panicActive || dozeActive || reducedMotion() || !featureEnabled('soapBubbles')) return false;
+            if (!ignoreBusy && surface !== 'ground' && surface !== 'ledge') return false;
             stopMove();
             clearSeqTimers();
             stopBehaviorTimer();
@@ -4707,31 +5041,36 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             currentAction = 'bubble';
             const dir = posX > window.innerWidth * 0.72 ? -1 : (posX < window.innerWidth * 0.18 ? 1 : (facingLeft ? -1 : 1));
             facingLeft = dir < 0;
-            const count = Math.random() < 0.5 ? 3 : 4;
+            const blowGiant = forceGiant === null ? (Math.random() < GIANT_BUBBLE_CHANCE) : Boolean(forceGiant);
+            const count = blowGiant ? (Math.random() < 0.5 ? 2 : 3) : (Math.random() < 0.5 ? 3 : 4);
             let elapsed = 0;
             stopFrameLoop();
-            showAmbientBubble(randomOf(BUBBLE_BLOW_LINES), 1800, 0.25, 'normal');
+            if (!blowGiant) showAmbientBubble(randomOf(BUBBLE_BLOW_LINES), 1800, 0.25, 'normal');
             applyTransform();
             for (let i = 0; i < count; i += 1) {
+              const isGiantShot = blowGiant && i === count - 1;
               const tPrep = elapsed;
               afterSeq(tPrep, () => {
-                if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+                if (disposed || isDragging || (!ignoreBusy && wasRunningInSession) || panicActive || dozeActive) return;
                 imgEl.src = SPRITES.bubble_prep;
+                syncHatVisibility();
                 playRx('pf-bubble-prep-anim');
+                if (isGiantShot) showAmbientBubble('呼——看我吹个超级大的！', 2200, 1, 'react');
               });
-              const tBlow = tPrep + 360;
+              const tBlow = tPrep + (isGiantShot ? 520 : 360);
               afterSeq(tBlow, () => {
-                if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+                if (disposed || isDragging || (!ignoreBusy && wasRunningInSession) || panicActive || dozeActive) return;
                 imgEl.src = SPRITES.bubble_blow;
+                syncHatVisibility();
                 playRx('pf-bubble-blow-anim');
                 const mx = posX + (dir > 0 ? PET_SIZE * 0.78 : PET_SIZE * 0.22);
                 const my = posY + PET_SIZE * 0.42;
-                spawnSoapBubble(mx, my, dir);
+                spawnSoapBubble(mx, my, dir, isGiantShot);
               });
-              elapsed = tBlow + 420;
+              elapsed = tBlow + (isGiantShot ? 540 : 420);
             }
             afterSeq(elapsed + 180, () => {
-              if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+              if (disposed || isDragging || (!ignoreBusy && wasRunningInSession) || panicActive || dozeActive) return;
               enterIdleActivity(null, false);
             });
             return true;
@@ -5272,6 +5611,555 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             }, INPUT_DOZE_MS);
           }
 
+          // ── 举牌动态提醒 / 盘中余量预警 / 晕倒复活 / 钓鱼 / 捉虫 / 节日挂件 ──
+          const SPRITE_KEY_BY_SRC = new Map(Object.entries(SPRITES).map(([k, v]) => [v, k]));
+          const HAT_HIDE_SPRITES = new Set([
+            'umbrella_walk1', 'umbrella_walk2', 'ceil_f1', 'ceil_f2', 'ceil_rest',
+            'dizzy', 'sunglasses', 'doze_f1', 'doze_f2', 'panic_f1', 'panic_f2',
+          ]);
+          const HAT_ANCHORS = {
+            w: { x: 50, y: 22, rot: -10 },
+            pout: { x: 46, y: 22, rot: -10 },
+            sign_hold: { x: 45, y: 22, rot: -10 },
+            swim_f1: { x: 64, y: 25, rot: 14 },
+            climb_f1: { x: 59, y: 22, rot: 4 },
+            climb_f2: { x: 60, y: 22, rot: 4 },
+            jump_up: { x: 50, y: 24, rot: -10 },
+            jump_fall: { x: 52, y: 24, rot: -8 },
+            jump_crouch: { x: 50, y: 27, rot: -10 },
+            celebrate: { x: 51, y: 22, rot: -10 },
+            coffee: { x: 51, y: 21, rot: -10 },
+            thinking: { x: 51, y: 22, rot: -10 },
+            typing: { x: 50, y: 22, rot: -10 },
+            inspect: { x: 51, y: 21, rot: -10 },
+            reading: { x: 50, y: 22, rot: -10 },
+            peek: { x: 50, y: 22, rot: -8 },
+          };
+          function resolveHatAnchor(spriteKey) {
+            if (!spriteKey) return { x: 50, y: 20, rot: -12 };
+            if (spriteKey.startsWith('w_')) return HAT_ANCHORS.w;
+            if (spriteKey.startsWith('typing_')) return HAT_ANCHORS.typing;
+            return HAT_ANCHORS[spriteKey] || { x: 50, y: 20, rot: -12 };
+          }
+          function buildSeasonalHatMarkup(theme) {
+            if (theme === 'christmas') {
+              return [
+                '<svg viewBox="0 0 64 50" fill="none">',
+                '<defs>',
+                '<linearGradient id="pf-shat-red" x1="16" y1="8" x2="48" y2="36" gradientUnits="userSpaceOnUse">',
+                '<stop offset="0%" stop-color="#f87171"/>',
+                '<stop offset="52%" stop-color="#dc2626"/>',
+                '<stop offset="100%" stop-color="#991b1b"/>',
+                '</linearGradient>',
+                '<linearGradient id="pf-shat-fur" x1="10" y1="30" x2="50" y2="45" gradientUnits="userSpaceOnUse">',
+                '<stop offset="0%" stop-color="#fffdf9"/>',
+                '<stop offset="100%" stop-color="#eadfd6"/>',
+                '</linearGradient>',
+                '</defs>',
+                // 帽身（柔和渐变圆润尖顶向右轻垂）
+                '<path d="M12 37 C15 16, 30 5, 48 15 C53 18, 55 24, 54 28 C48 22, 42 25, 42 35 Z" fill="url(#pf-shat-red)" stroke="#7f1d1d" stroke-width="1.4" stroke-linejoin="round"/>',
+                // 柔和受光高光
+                '<path d="M19 29 C21 18, 29 12, 39 14" stroke="rgba(255,255,255,0.42)" stroke-width="2.4" stroke-linecap="round"/>',
+                // 贴合头型的弧形毛绒帽檐
+                '<path d="M9 38 C16 32, 34 31, 45 36 C47 37.5, 47 42.5, 43 43.5 C32 39.5, 19 40, 11 44 C7.5 44.5, 6.5 40, 9 38 Z" fill="url(#pf-shat-fur)" stroke="#c7b6a8" stroke-width="1.2" stroke-linejoin="round"/>',
+                // 软萌绒球
+                '<circle cx="54.5" cy="29.5" r="5.2" fill="url(#pf-shat-fur)" stroke="#c7b6a8" stroke-width="1.2"/>',
+                '<circle cx="53" cy="28" r="1.6" fill="rgba(255,255,255,0.75)"/>',
+                '</svg>',
+              ].join('');
+            }
+            if (theme === 'coder') {
+              return [
+                '<svg viewBox="0 0 64 36" fill="none">',
+                '<rect x="14" y="10" width="36" height="18" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>',
+                '<text x="32" y="23" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="800" font-family="ui-monospace, monospace">1024</text>',
+                '</svg>',
+              ].join('');
+            }
+            if (theme === 'newyear') {
+              return [
+                '<svg viewBox="0 0 64 40" fill="none">',
+                '<path d="M32 18 L18 10 C13 14, 13 24, 18 28 L32 20 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.3" stroke-linejoin="round"/>',
+                '<path d="M32 18 L46 10 C51 14, 51 24, 46 28 L32 20 Z" fill="#dc2626" stroke="#991b1b" stroke-width="1.3" stroke-linejoin="round"/>',
+                '<circle cx="32" cy="19" r="5.5" fill="#f59e0b" stroke="#92400e" stroke-width="1.2"/>',
+                '<path d="M27 24 L23 35 M37 24 L41 35" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>',
+                '</svg>',
+              ].join('');
+            }
+            return '';
+          }
+          function syncHatVisibility() {
+            if (!hatEl) return;
+            const spriteKey = SPRITE_KEY_BY_SRC.get(imgEl.getAttribute('src') || '') || '';
+            const hiddenBySprite = spriteKey.startsWith('sleep_') || HAT_HIDE_SPRITES.has(spriteKey);
+            const show = (
+              featureEnabled('seasonalProps') &&
+              activeSeasonalTheme !== null &&
+              surface !== 'ceiling' &&
+              mode !== 'sleeping' &&
+              mode !== 'dizzy' &&
+              currentAction !== 'sunglasses' &&
+              !hiddenBySprite
+            );
+            hatEl.classList.toggle('pf-hat-show', show);
+            if (!show) return;
+            const anchor = resolveHatAnchor(spriteKey);
+            if (activeSeasonalTheme === 'christmas') {
+              hatEl.style.setProperty('--pf-hat-x', `${anchor.x}%`);
+              hatEl.style.setProperty('--pf-hat-y', `${anchor.y}%`);
+              hatEl.style.setProperty('--pf-hat-w', '38%');
+              hatEl.style.setProperty('--pf-hat-h', '30%');
+              hatEl.style.setProperty('--pf-hat-rot', `${anchor.rot}deg`);
+            } else if (activeSeasonalTheme === 'coder') {
+              hatEl.style.setProperty('--pf-hat-x', `${Math.max(20, anchor.x - 16)}%`);
+              hatEl.style.setProperty('--pf-hat-y', `${anchor.y + 4}%`);
+              hatEl.style.setProperty('--pf-hat-w', '30%');
+              hatEl.style.setProperty('--pf-hat-h', '17%');
+              hatEl.style.setProperty('--pf-hat-rot', '-16deg');
+            } else {
+              hatEl.style.setProperty('--pf-hat-x', `${Math.min(80, anchor.x + 16)}%`);
+              hatEl.style.setProperty('--pf-hat-y', `${anchor.y + 5}%`);
+              hatEl.style.setProperty('--pf-hat-w', '30%');
+              hatEl.style.setProperty('--pf-hat-h', '19%');
+              hatEl.style.setProperty('--pf-hat-rot', '12deg');
+            }
+          }
+          function refreshSeasonalHat(force = false) {
+            const theme = featureEnabled('seasonalProps') ? detectSeasonalTheme(new Date()) : null;
+            if (force || theme !== activeSeasonalTheme) {
+              activeSeasonalTheme = theme;
+              hatEl.innerHTML = theme ? buildSeasonalHatMarkup(theme) : '';
+            }
+            syncHatVisibility();
+          }
+          function hideSignCard(restorePose = false) {
+            window.clearTimeout(signCardTimer);
+            signCardTimer = null;
+            signCardTone = '';
+            signCardEl.classList.remove('pf-sign-show', 'pf-sign-warn', 'pf-sign-crit');
+            if (signPoseActive) {
+              signPoseActive = false;
+              if (restorePose && !disposed && !isDragging && mode !== 'sleeping' && mode !== 'dizzy' && surface !== 'hooked') {
+                if (wasRunningInSession) {
+                  setWorkAction(pickWorkAction(), null, null, 0);
+                  scheduleNextWorkIdle();
+                } else {
+                  enterIdleActivity(null, false);
+                }
+              }
+            }
+          }
+          function showSignCard(text, tone = 'normal', durationMs = 4600, usePose = true) {
+            if (disposed || !text) return false;
+            window.clearTimeout(signCardTimer);
+            signCardTimer = null;
+            signCardTone = tone;
+            signCardEl.textContent = text;
+            signCardEl.classList.remove('pf-sign-warn', 'pf-sign-crit');
+            if (tone === 'warn') signCardEl.classList.add('pf-sign-warn');
+            else if (tone === 'crit') signCardEl.classList.add('pf-sign-crit');
+            signCardEl.classList.add('pf-sign-show');
+            const canPose = usePose && !isDragging && surface !== 'hooked' && surface !== 'ceiling' && mode !== 'sleeping' && mode !== 'dizzy' && !fishingActive;
+            if (canPose) {
+              signPoseActive = true;
+              currentAction = 'sign_hold';
+              facingLeft = false;
+              stopMove();
+              clearSeqTimers();
+              stopBehaviorTimer();
+              setWrapAnim('pf-gentle-float');
+              startFrameLoop(['sign_hold'], 900, false);
+              playRx('pf-react-jump');
+              applyTransform();
+            }
+            signCardTimer = window.setTimeout(() => {
+              hideSignCard(canPose);
+            }, scaledBubbleMs(durationMs));
+            return true;
+          }
+          function checkFridayCountdown() {
+            if (disposed || !featureEnabled('seasonalProps') || isDragging || wasRunningInSession || mode === 'sleeping' || mode === 'dizzy' || surface === 'hooked' || fishingActive) return;
+            const minsLeft = getFridayCountdownMinutes(new Date());
+            if (minsLeft === null) return;
+            const now = Date.now();
+            if (now - lastFridaySignAt < 900000) return;
+            lastFridaySignAt = now;
+            showSignCard(`下班 ${minsLeft}m`, 'friday', 5200, true);
+            showAmbientBubble(`再熬 ${minsLeft} 分钟就周五下班啦！`, 2600, 1, 'react');
+          }
+          function checkUsageAlerts() {
+            if (disposed || !featureEnabled('usageAlert') || !wasRunningInSession) return;
+            const now = Date.now();
+            if (now - lastUsageAlertCheckAt < 4000) return;
+            lastUsageAlertCheckAt = now;
+            if (now - lastUsageAlertAt < USAGE_ALERT_COOLDOWN_MS) return;
+
+            const quota = readQuotaSnapshot();
+            if (quota !== null) {
+              const level = quota.pct <= QUOTA_CRIT_PCT ? 2 : (quota.pct <= QUOTA_WARN_PCT ? 1 : 0);
+              if (level > quotaAlertLevel) {
+                quotaAlertLevel = level;
+                lastUsageAlertAt = now;
+                const pctStr = `${Number(quota.pct.toFixed(0))}%`;
+                if (surface === 'hooked') {
+                  playRx('pf-hook-swing-sm');
+                  spawnParticles([level === 2 ? '❗' : '💧']);
+                  return;
+                }
+                showSignCard(`余量 ${pctStr}`, level === 2 ? 'crit' : 'warn', 5200, true);
+                showBubble(randomOf(USAGE_ALERT_LINES), 3200, level === 2 ? 'error' : 'react');
+                spawnParticles([level === 2 ? '❗' : '💧', '💦']);
+                return;
+              }
+            }
+            const usage = readComposerUsageSnapshot();
+            if (usage.totalTokens !== null) {
+              const level = usage.totalTokens >= CONTEXT_CRIT_TOKENS ? 2 : (usage.totalTokens >= CONTEXT_WARN_TOKENS ? 1 : 0);
+              if (level > contextAlertLevel) {
+                contextAlertLevel = level;
+                lastUsageAlertAt = now;
+                if (surface === 'hooked') {
+                  playRx('pf-hook-swing-sm');
+                  spawnParticles(['🗜️']);
+                  return;
+                }
+                showSignCard(level === 2 ? '/compact!' : '/compact', level === 2 ? 'crit' : 'warn', 5200, true);
+                showBubble(`上下文已 ${formatTokenCount(usage.totalTokens)} tok，该 /compact 瘦身啦`, 3400, level === 2 ? 'error' : 'react');
+                spawnParticles(['💦', '🗜️']);
+              }
+            }
+          }
+          function reviveFromDizzy() {
+            if (mode !== 'dizzy') return;
+            stopMove();
+            clearSeqTimers();
+            mode = surface === 'hooked' ? 'hooked' : 'idle';
+            isInteracting = false;
+            errorStreak = 0;
+            hardFallTimes = [];
+            hookPokeTimes = [];
+            playRx('pf-react-jump');
+            spawnParticles(['✨', '💗']);
+            showBubble(randomOf(REVIVE_LINES), 1900, 'react');
+            if (surface === 'hooked') {
+              scheduleHookMood();
+              return;
+            }
+            if (wasRunningInSession) {
+              setWorkAction(pickWorkAction(), null, null, 0);
+              scheduleNextWorkIdle();
+            } else {
+              enterIdleActivity('coffee', false);
+            }
+          }
+          function enterDizzy(reasonText = null, durationMs = DIZZY_DURATION_MS) {
+            if (disposed || isDragging) return;
+            stopFishing(true);
+            hideSignCard(false);
+            stopBackspacePanic(false);
+            stopInputDoze(false);
+            stopMove();
+            clearSeqTimers();
+            stopBehaviorTimer();
+            isSlacking = false;
+            isInteracting = false;
+            mode = 'dizzy';
+            currentAction = 'dizzy';
+            setWrapAnim('pf-dizzy-wobble');
+            startFrameLoop(['dizzy'], 900, false);
+            spawnParticles(['💫', '🌀']);
+            showBubble(reasonText || randomOf(DIZZY_LINES), 2800, 'react');
+            applyTransform();
+            afterSeq(durationMs, () => {
+              if (mode !== 'dizzy') return;
+              reviveFromDizzy();
+            });
+          }
+
+          // ── 深海钓鱼小剧场 ──
+          function clearFishingTimers() {
+            while (fishingTimers.length > 0) window.clearTimeout(fishingTimers.pop());
+          }
+          function repositionFishing() {
+            // 鱼竿已挂在 .pf-pet-body 内，随鲸娘自动平移、翻转与浮动，无需手动重算绝对坐标
+          }
+          function stopFishing(immediate = false) {
+            clearFishingTimers();
+            fishingActive = false;
+            if (fishingEl) {
+              const old = fishingEl;
+              fishingEl = null;
+              if (immediate) old.remove();
+              else {
+                old.style.transition = 'opacity 220ms ease';
+                old.style.opacity = '0';
+                window.setTimeout(() => old.remove(), 240);
+              }
+            }
+          }
+          function startDeepSeaFishing() {
+            if (disposed || reducedMotion() || !featureEnabled('fishing') || fishingActive || isDragging || isInteracting || wasRunningInSession || mode === 'sleeping' || mode === 'dizzy' || panicActive || dozeActive || surface !== 'ground') return false;
+            stopMove();
+            clearSeqTimers();
+            stopBehaviorTimer();
+            hideSignCard(false);
+            fishingActive = true;
+            const vw = window.innerWidth;
+            // thinking.png 原图朝左：靠右侧时保持朝左(facingLeft=false)，靠左侧时镜像朝右(facingLeft=true)
+            const faceRight = posX <= vw * 0.5;
+            fishingFacingLeft = !faceRight;
+            facingLeft = faceRight;
+            mode = 'idle';
+            currentAction = 'coffee';
+            setWrapAnim('pf-gentle-float');
+            startFrameLoop(['thinking'], 900, false);
+
+            // 窗口最底边时缩短鱼线，防止浮漂掉出视口外
+            const cr = getComposerRect();
+            const isFloor = getGroundTier(posX, posY, cr) === 'floor';
+            const bobY = isFloor ? 94 : 122;
+            const tipX = -58;
+            const tipY = 48;
+
+            const layer = document.createElement('div');
+            layer.className = 'pf-fishing-layer';
+            layer.setAttribute('data-pf-ui', 'fishing-layer');
+            layer.innerHTML = [
+              '<svg viewBox="0 0 100 100" fill="none">',
+              // 软木握柄（起点压在膝上左手 (48,66) 后方一点）
+              '<path d="M54 70 L41 62" stroke="#784b26" stroke-width="3.2" stroke-linecap="round"/>',
+              '<path d="M53.5 69.5 L42.5 62.8" stroke="#c08a52" stroke-width="1.6" stroke-linecap="round"/>',
+              // 迷你渔轮
+              '<circle cx="44" cy="67.5" r="2.6" fill="#334155" stroke="#e2e8f0" stroke-width="0.7"/>',
+              '<circle cx="44" cy="67.5" r="0.9" fill="#fbbf24"/>',
+              // 渐细竹竿主体与柔和弹性竿梢（向前上方优雅伸出）
+              '<path d="M42 62 Q6 40 -26 40" stroke="#9e6d3d" stroke-width="1.7" stroke-linecap="round"/>',
+              `<path d="M-26 40 Q-44 40 ${tipX} ${tipY}" stroke="#d6a76c" stroke-width="0.95" stroke-linecap="round"/>`,
+              // 极细半透明鱼线
+              `<line class="pf-fishing-line" x1="${tipX}" y1="${tipY}" x2="${tipX}" y2="${bobY - 4}" stroke="rgba(148,163,184,0.82)" stroke-width="0.9" stroke-linecap="round"/>`,
+              // 精致圆浮漂与轻波纹
+              '<g class="pf-fishing-bobber">',
+              `<ellipse cx="${tipX}" cy="${bobY + 4}" rx="8.5" ry="2.2" stroke="rgba(56,189,248,0.48)" stroke-width="0.95" fill="none"/>`,
+              `<circle cx="${tipX}" cy="${bobY}" r="4.4" fill="#fffdf9" stroke="rgba(148,163,184,0.45)" stroke-width="0.6"/>`,
+              `<path d="M${tipX - 4.35} ${bobY} A4.35 4.35 0 0 1 ${tipX + 4.35} ${bobY} Z" fill="#ef4444"/>`,
+              `<line x1="${tipX}" y1="${bobY - 8}" x2="${tipX}" y2="${bobY - 4}" stroke="#dc2626" stroke-width="1.3" stroke-linecap="round"/>`,
+              `<circle cx="${tipX - 1.5}" cy="${bobY - 1.4}" r="1.1" fill="rgba(255,255,255,0.75)"/>`,
+              '</g>',
+              '</svg>',
+            ].join('');
+            bodyEl.append(layer);
+            fishingEl = layer;
+            applyTransform();
+            showAmbientBubble(randomOf(FISHING_LINES), 2200, 0.72, 'normal');
+            spawnParticles(['🎣']);
+
+            const biteDelay = randRange(2800, 4600);
+            fishingTimers.push(window.setTimeout(() => {
+              if (!fishingActive || disposed || isDragging || wasRunningInSession) { stopFishing(true); return; }
+              if (fishingEl) fishingEl.classList.add('pf-fishing-bite');
+              playRx('pf-react-jump');
+              spawnParticles(['❗', '💦']);
+              fishingTimers.push(window.setTimeout(() => {
+                if (!fishingActive || disposed || isDragging || wasRunningInSession) { stopFishing(true); return; }
+                const roll = Math.random();
+                const dropX = fishingFacingLeft
+                  ? Math.max(12, posX - PET_SIZE * 0.58)
+                  : Math.min(window.innerWidth - 36, posX + PET_SIZE * 1.45);
+                const dropY = Math.max(20, posY + PET_SIZE * 0.2);
+                stopFishing(false);
+                if (roll < 0.45) {
+                  if (featureEnabled('toys')) spawnToyProp('prop_fish', dropX, dropY, fishingFacingLeft ? 75 : -75, -180);
+                  showBubble('🎣 钓到一条小鱼干！', 2200, 'react');
+                  spawnParticles(['🐟', '✨']);
+                } else if (roll < 0.58) {
+                  if (featureEnabled('toys')) spawnToyProp('prop_starfish', dropX, dropY, fishingFacingLeft ? 70 : -70, -190);
+                  showBubble('🎣 哇，钓到海星啦！', 2200, 'react');
+                  spawnParticles(['⭐', '✨']);
+                } else if (roll < 0.80) {
+                  spawnSlipperProp(dropX, Math.min(getFloorY() + PET_SIZE - 24, dropY + 12), fishingFacingLeft ? -1 : 1);
+                  showBubble('…怎么是只破拖鞋', 2200, 'normal');
+                  spawnParticles(['💦']);
+                  playRx('pf-pout-anim');
+                } else {
+                  if (featureEnabled('bugHunt')) spawnCrawlBug(dropX, Math.min(getFloorY() + PET_SIZE - 22, dropY + 18));
+                  showBubble('完蛋，钓上来一只 BUG！', 2200, 'error');
+                  spawnParticles(['🐛', '❗']);
+                  playRx('pf-react-err');
+                }
+                afterSeq(1600, () => {
+                  if (!wasRunningInSession && !isDragging && mode !== 'dizzy' && mode !== 'sleeping') enterIdleActivity(null, false);
+                });
+              }, 780));
+            }, biteDelay));
+            return true;
+          }
+
+          function spawnSlipperProp(originX, originY, dirX = -1) {
+            if (disposed || reducedMotion()) return;
+            const el = document.createElement('div');
+            el.className = 'pf-slipper-prop';
+            el.setAttribute('data-pf-ui', 'slipper-prop');
+            el.style.left = `${(originX - 14).toFixed(1)}px`;
+            el.style.top = `${(originY - 11).toFixed(1)}px`;
+            el.style.setProperty('--pf-sx1', `${(dirX * 8).toFixed(1)}px`);
+            el.style.setProperty('--pf-sx2', `${(dirX * 18).toFixed(1)}px`);
+            el.style.setProperty('--pf-sx3', `${(dirX * 24).toFixed(1)}px`);
+            el.innerHTML = [
+              '<svg viewBox="0 0 36 26" fill="none">',
+              // 破旧灰蓝拖鞋鞋底
+              '<ellipse cx="18" cy="14" rx="14" ry="8.2" fill="#e2e8f0" stroke="#64748b" stroke-width="1.3"/>',
+              '<ellipse cx="18" cy="13.2" rx="11.5" ry="6.2" fill="#93c5fd" opacity="0.72"/>',
+              // 破洞/裂痕细节
+              '<path d="M9 12 L12.5 14.5 L10 17" stroke="#475569" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>',
+              // 歪掉的蓝拖鞋带
+              '<path d="M17 7 C20 11, 20 16, 17 20" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round"/>',
+              '<path d="M18 13.5 L26 11" stroke="#2563eb" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2.5 1.8"/>',
+              // 挂着的一小撮海草
+              '<path d="M27 12 C31 14, 30 20, 34 22" stroke="#16a34a" stroke-width="1.4" stroke-linecap="round"/>',
+              '<path d="M28 14 C29 18, 27 21, 30 24" stroke="#22c55e" stroke-width="1.2" stroke-linecap="round"/>',
+              // 小水滴
+              '<circle cx="11" cy="7" r="1.4" fill="#38bdf8" opacity="0.85"/>',
+              '</svg>',
+            ].join('');
+            document.body.append(el);
+            window.setTimeout(() => el.remove(), 2700);
+          }
+
+          // ── 报错「捉虫」小游戏（复用现有 prop_bat 拍扁） ──
+          function stopCrawlBugRaf() {
+            if (crawlBugRaf !== null) {
+              window.cancelAnimationFrame(crawlBugRaf);
+              crawlBugRaf = null;
+            }
+          }
+          function removeCrawlBug(rec, immediate = false) {
+            if (!rec) return;
+            const idx = crawlBugs.indexOf(rec);
+            if (idx !== -1) crawlBugs.splice(idx, 1);
+            if (bugChasing === rec) bugChasing = null;
+            window.clearTimeout(rec.lifeTimer);
+            rec.lifeTimer = null;
+            rec.el.removeEventListener('click', rec.onClick);
+            if (immediate) rec.el.remove();
+            else {
+              rec.el.classList.add('pf-bug-squished');
+              window.setTimeout(() => rec.el.remove(), 420);
+            }
+            if (crawlBugs.length === 0) stopCrawlBugRaf();
+          }
+          function squishCrawlBug(rec, byPet = false) {
+            if (!rec || rec.squished) return;
+            rec.squished = true;
+            rec.el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${(rec.y + 4).toFixed(1)}px, 0) scale(1.25, 0.35)`;
+            if (byPet) {
+              playRx('pf-prop-bat-anim');
+              showAmbientBubble(randomOf(BUG_HUNT_LINES), 2000, 0.85, 'react');
+              spawnParticles(['💥', '✨']);
+            } else {
+              spawnParticles(['+1', '✨']);
+              if (!wasRunningInSession && !isDragging && mode !== 'sleeping' && mode !== 'dizzy') {
+                playRx('pf-react-jump');
+                showAmbientBubble('干得漂亮！帮你记一功', 1800, 0.7, 'react');
+              }
+            }
+            removeCrawlBug(rec, false);
+          }
+          function stepCrawlBugs(ts) {
+            if (disposed || crawlBugs.length === 0) {
+              crawlBugRaf = null;
+              return;
+            }
+            const dt = crawlBugLastTs ? Math.min(0.05, Math.max(0.001, (ts - crawlBugLastTs) / 1000)) : 0.016;
+            crawlBugLastTs = ts;
+            const vw = window.innerWidth;
+            for (const rec of crawlBugs) {
+              if (rec.squished) continue;
+              rec.x += rec.vx * dt;
+              if (rec.x <= 8) { rec.x = 8; rec.vx = Math.abs(rec.vx); }
+              else if (rec.x >= vw - 26) { rec.x = vw - 26; rec.vx = -Math.abs(rec.vx); }
+              rec.el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${rec.y.toFixed(1)}px, 0) scaleX(${rec.vx < 0 ? -1 : 1})`;
+            }
+            crawlBugRaf = window.requestAnimationFrame(stepCrawlBugs);
+          }
+          function spawnCrawlBug(xOverride = null, yOverride = null) {
+            if (disposed || reducedMotion() || !featureEnabled('bugHunt')) return null;
+            while (crawlBugs.length >= BUG_MAX_ACTIVE) removeCrawlBug(crawlBugs[0], true);
+            const cr = getComposerRect();
+            const vw = window.innerWidth;
+            const spawnX = xOverride !== null ? xOverride : randRange(Math.max(24, cr ? cr.left + 12 : 40), Math.min(vw - 40, cr ? cr.right - 24 : vw - 60));
+            const spawnY = yOverride !== null ? yOverride : (cr !== null ? Math.max(24, cr.top - 14) : Math.max(24, window.innerHeight - 24));
+            const el = document.createElement('div');
+            el.className = 'pf-crawl-bug';
+            el.setAttribute('data-pf-ui', 'crawl-bug');
+            el.title = '点我帮忙拍扁这只 BUG！';
+            el.innerHTML = [
+              '<svg viewBox="0 0 24 24" fill="none">',
+              '<g class="pf-bug-legs" stroke="#334155" stroke-width="1.6" stroke-linecap="round">',
+              '<line x1="7" y1="8" x2="3" y2="6"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="7" y1="16" x2="3" y2="18"/>',
+              '<line x1="17" y1="8" x2="21" y2="6"/><line x1="18" y1="12" x2="22" y2="12"/><line x1="17" y1="16" x2="21" y2="18"/>',
+              '</g>',
+              '<ellipse cx="12" cy="13" rx="5.5" ry="6.5" fill="#1e293b" stroke="#f59e0b" stroke-width="1.3"/>',
+              '<line x1="12" y1="7" x2="12" y2="19" stroke="#f59e0b" stroke-width="1"/>',
+              '<circle cx="10" cy="9" r="1" fill="#ef4444"/><circle cx="14" cy="9" r="1" fill="#ef4444"/>',
+              '</svg>',
+            ].join('');
+            const rec = {
+              el,
+              x: spawnX,
+              y: spawnY,
+              vx: (Math.random() < 0.5 ? 1 : -1) * randRange(24, 42),
+              squished: false,
+              lifeTimer: null,
+              onClick: null,
+            };
+            rec.onClick = (ev) => {
+              ev.stopPropagation();
+              squishCrawlBug(rec, false);
+            };
+            el.addEventListener('click', rec.onClick);
+            el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${rec.y.toFixed(1)}px, 0)`;
+            document.body.append(el);
+            crawlBugs.push(rec);
+            rec.lifeTimer = window.setTimeout(() => removeCrawlBug(rec, false), BUG_LIFE_MS);
+            if (crawlBugRaf === null) {
+              crawlBugLastTs = 0;
+              crawlBugRaf = window.requestAnimationFrame(stepCrawlBugs);
+            }
+            return rec;
+          }
+          function chaseAndSquishBug(rec) {
+            if (disposed || !rec || rec.squished || isDragging || isInteracting || wasRunningInSession || mode === 'sleeping' || mode === 'dizzy' || surface !== 'ground') return false;
+            bugChasing = rec;
+            stopMove();
+            clearSeqTimers();
+            stopBehaviorTimer();
+            stopFishing(true);
+            const tx = Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, rec.x - PET_SIZE * 0.5));
+            const ty = Math.max(4, Math.min(getFloorY(), rec.y - PET_SIZE + 16));
+            mode = 'moving';
+            facingLeft = tx < posX;
+            setWrapAnim('');
+            startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
+            moveLinear(tx, ty, GROUND_WALK_SPEED * 1.15, () => {
+              if (!rec || rec.squished || disposed || isDragging) {
+                bugChasing = null;
+                enterIdleActivity(null, false);
+                return;
+              }
+              stopFrameLoop();
+              imgEl.src = SPRITES.prop_bat;
+              squishCrawlBug(rec, true);
+              bugChasing = null;
+              afterSeq(520, () => {
+                if (!wasRunningInSession && !isDragging && mode !== 'dizzy' && mode !== 'sleeping') enterIdleActivity(null, false);
+              });
+            }, () => ({
+              x: Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, rec.x - PET_SIZE * 0.5)),
+              y: Math.max(4, Math.min(getFloorY(), rec.y - PET_SIZE + 16)),
+            }));
+            return true;
+          }
+
           // ── 像素雪 / 深海气泡雨 + 撑蕾丝洋伞慢走 ──
           function startUmbrellaStroll() {
             if (disposed || !weatherActive || isDragging || isInteracting || wasRunningInSession || mode === 'sleeping' || panicActive || dozeActive || surface !== 'ground') return;
@@ -5327,7 +6215,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             if (disposed || reducedMotion() || !featureEnabled('weather')) return false;
             stopWeather(true);
             weatherActive = true;
-            weatherKind = forcedKind || (Math.random() < 0.55 ? 'snow' : 'bubbles');
+            weatherKind = forcedKind || (Math.random() < (activeSeasonalTheme === 'christmas' ? 0.78 : 0.55) ? 'snow' : 'bubbles');
             const layer = document.createElement('div');
             layer.className = 'pf-weather-layer';
             layer.setAttribute('data-pf-ui', 'weather-layer');
@@ -5467,10 +6355,18 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             }
             mode = 'moving';
             facingLeft = tx < posX;
-            setWrapAnim('');
-            showAmbientBubble(randomOf(ACTIONS.walk.texts), 1800, 0.16, 'normal');
-            startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
-            moveLinear(tx, ty, GROUND_WALK_SPEED, () => enterIdleActivity(), () => ({ x: tx, y: ty }));
+            const useSwim = (weatherActive && weatherKind === 'bubbles' && Math.random() < 0.55) || (tier === 'floor' && Math.random() < 0.30);
+            if (useSwim) {
+              currentAction = 'swim';
+              setWrapAnim('pf-swim-glide');
+              startFrameLoop(['swim_f1'], 900, false);
+              spawnParticles(['🫧']);
+            } else {
+              setWrapAnim('');
+              showAmbientBubble(randomOf(ACTIONS.walk.texts), 1800, 0.16, 'normal');
+              startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
+            }
+            moveLinear(tx, ty, useSwim ? GROUND_WALK_SPEED * 0.72 : GROUND_WALK_SPEED, () => enterIdleActivity(), () => ({ x: tx, y: ty }));
           }
 
           // 会话结束后的多样化收工行为（仅在当前行上可见拍章/踢歪，绝不隔空触发）
@@ -5522,6 +6418,22 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               }
 
               if (isLongTask) {
+                if (elapsedSec >= COOL_TASK_SEC && !sessionHadError) {
+                  mode = 'idle';
+                  currentAction = 'sunglasses';
+                  setWrapAnim('pf-cool-pose');
+                  startFrameLoop(['sunglasses'], 900, false);
+                  spawnParticles(['😎', '✨', '🏆']);
+                  if (!silentLine) showBubble(randomOf(SUNGLASSES_LINES), 2600, 'react');
+                  applyTransform();
+                  afterSeq(2800, () => {
+                    if (wasRunningInSession) return;
+                    if (roll < sleepChance) startGoToSleep();
+                    else if (roll < sleepChance + 0.42) startRoamClimb();
+                    else enterIdleActivity('coffee', !reportBubbleActive);
+                  });
+                  return;
+                }
                 if (!actionEnabled('celebrate')) {
                   enterIdleActivity(null, !silentLine);
                   return;
@@ -5706,9 +6618,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             }
             const tierNow = getGroundTier(posX, posY, crNow);
             const r = Math.random();
-            // 新鲜趣味摸鱼动作：吹泡泡给你戳 / 滚出小鱼干或海星追踢
-            if (r < 0.24 && startBlowBubbles()) return;
-            if (r >= 0.24 && r < 0.36 && toys.length === 0 && spawnToyProp()) return;
+            // 优先追拍场上的报错小甲虫
+            if (crawlBugs.length > 0 && featureEnabled('bugHunt') && chaseAndSquishBug(crawlBugs[0])) return;
+            // 新鲜趣味摸鱼动作：吹泡泡给你戳 / 滚出小鱼干或海星追踢 / 深海钓鱼
+            if (r < 0.22 && startBlowBubbles()) return;
+            if (r >= 0.22 && r < 0.34 && toys.length === 0 && spawnToyProp()) return;
+            if (r >= 0.34 && r < 0.46 && featureEnabled('fishing') && startDeepSeaFishing()) return;
             if (crNow !== null && !scriptTierSwitched && r < 0.48) {
               scriptTierSwitched = true;
               const tx = Math.max(crNow.left + 12, Math.min(crNow.right - PET_SIZE - 12, posX + randRange(-70, 70)));
@@ -5843,7 +6758,20 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function onClickFigure(event) {
             if (movedDuringDrag || Date.now() < suppressClickUntil) return;
+            if (fishingActive) stopFishing(true);
+            if (mode === 'dizzy') {
+              reviveFromDizzy();
+              return;
+            }
             if (surface === 'hooked') {
+              const nowHp = Date.now();
+              hookPokeTimes = hookPokeTimes.filter((t) => nowHp - t < DIZZY_HOOK_WINDOW_MS);
+              hookPokeTimes.push(nowHp);
+              if (hookPokeTimes.length >= DIZZY_HOOK_POKES) {
+                hookPokeTimes = [];
+                enterDizzy('挂着被晃晕啦，快点我复活！', DIZZY_DURATION_MS);
+                return;
+              }
               playRx('pf-hook-swing-md');
               showBubble(randomOf(HOOK_POKE_LINES), 1500, 'react');
               scheduleHookMood();
@@ -5984,8 +6912,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           function onDblClickFigure(event) {
             event.stopPropagation();
             if (surface === 'hooked') {
-              recentClicks = [];
-              unhookAndDrop();
+              // 挂钩上连点鲸娘用于触发晃晕；摘下请双击上方小章鱼或直接拖走
               return;
             }
             if (!featureEnabled('turbo')) return;
@@ -6040,6 +6967,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               movedDuringDrag = true;
               isInteracting = true;
               clearHookTimers();
+              stopFishing(true);
+              hideSignCard(false);
               stopBackspacePanic(false);
               stopInputDoze(false);
               stopMove();
@@ -6352,11 +7281,14 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 stallMilestoneIdx = 0;
               }
               const kind = classifyToolText(sig);
-              // 恢复到正常步骤时自动撕掉报错红签
-              if (kind !== 'error' && errorStickerRec !== null) {
-                removeSticker(errorStickerRec, false, false);
-                errorStickerRec = null;
-                spawnParticles(['✨']);
+              // 恢复到正常步骤时自动撕掉报错红签并清零连错计数
+              if (kind !== 'error') {
+                errorStreak = 0;
+                if (errorStickerRec !== null) {
+                  removeSticker(errorStickerRec, false, false);
+                  errorStickerRec = null;
+                  spawnParticles(['✨']);
+                }
               }
               // M2: 每推进一个正常工具步骤，在蹲守的工具卡片上小跳拍手 + 偶尔播拍章动作盖迷你 ✓
               if (kind !== 'error' && surface === 'toolCard' && perchedToolCardEl && perchedToolCardEl.isConnected) {
@@ -6388,6 +7320,14 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 if (now - lastErrorAt < ERROR_COOLDOWN_MS) return;
                 if (stepNode !== null) seenErrorNodes.add(stepNode);
                 lastErrorAt = now;
+                sessionHadError = true;
+                errorStreak += 1;
+                if (featureEnabled('bugHunt') && Math.random() < 0.72) spawnCrawlBug();
+                if (errorStreak >= DIZZY_ERROR_STREAK && surface !== 'hooked') {
+                  errorStreak = 0;
+                  enterDizzy('连环报错三连击…本鲸先晕一会儿', DIZZY_DURATION_MS);
+                  return;
+                }
                 if (surface === 'hooked') {
                   playRx('pf-hook-swing-md');
                   spawnParticles(['❗']);
@@ -6575,6 +7515,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               return;
             }
             detachSendBtn();
+            stopFishing(true);
+            hideSignCard(false);
             stopBackspacePanic(false);
             stopInputDoze(false);
             stopMove();
@@ -6680,6 +7622,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               window.clearTimeout(finishDebounceTimer);
               finishDebounceTimer = null;
               clearReportRefreshTimers();
+              stopFishing(true);
+              hideSignCard(false);
+              quotaAlertLevel = 0;
+              contextAlertLevel = 0;
+              errorStreak = 0;
+              sessionHadError = false;
               detachPerchedRunningRow();
               pinnedRunningRowEl = null;
               if (errorStickerRec !== null) { removeSticker(errorStickerRec, true, false); errorStickerRec = null; }
@@ -6707,6 +7655,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               lastRunElapsedSec = 0;
               lastRunElapsedText = '';
               sessionStartSnapshot = captureUsageSnapshot();
+              quotaAlertLevel = 0;
+              contextAlertLevel = 0;
+              errorStreak = 0;
+              sessionHadError = false;
               if (!isDragging) beginWorking();
             } else if (wasRunningInSession && !isRunningNow) {
               if (finishDebounceTimer === null) {
@@ -6746,6 +7698,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               }
               updateToolContext(runNodes[runNodes.length - 1]);
               checkStallMilestones();
+              checkUsageAlerts();
+            } else {
+              checkFridayCountdown();
             }
 
             keepPetInBounds();
@@ -6844,12 +7799,165 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             if (slot === 'night' && featureEnabled('autoRoam')) enterSleep(false);
             else enterIdleActivity('coffee', false);
           }
+          function runPreviewAction(id) {
+            if (disposed) return { ok: false, kind: 'warn', message: '鲸娘尚未挂载。' };
+            const prepareGround = () => {
+              clearHookTimers();
+              setHookState(false, false, false);
+              stopFishing(true);
+              hideSignCard(false);
+              stopBackspacePanic(false);
+              stopInputDoze(false);
+              stopMove();
+              clearSeqTimers();
+              stopBehaviorTimer();
+              detachPerchedRunningRow();
+              detachSendBtn();
+              perchedToolCardEl = null;
+              isInteracting = false;
+              isSlacking = false;
+              if (surface !== 'ground') {
+                const cr = getComposerRect();
+                surface = 'ground';
+                activeLedge = null;
+                posX = Math.max(24, Math.min(window.innerWidth - PET_SIZE - 24, posX));
+                posY = getFloorY();
+                if (cr !== null) posY = getGroundY(posX, cr, posY);
+                applyTransform();
+              }
+              mode = 'idle';
+            };
+            const needMotion = () => reducedMotion()
+              ? { ok: false, kind: 'warn', message: '系统已开启“减少动态效果”，动画试播已跳过。' }
+              : null;
+
+            switch (id) {
+              case 'giantBubble': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('soapBubbles')) return { ok: false, kind: 'warn', message: '请先在上方开启「吹泡泡」后再试播。' };
+                prepareGround();
+                const ok = startBlowBubbles(true, true);
+                return ok ? { ok: true, message: '已试播：蓄力吹出超级大泡泡。' } : { ok: false, kind: 'warn', message: '当前状态暂无法吹泡泡。' };
+              }
+              case 'bubbles': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('soapBubbles')) return { ok: false, kind: 'warn', message: '请先在上方开启「吹泡泡」后再试播。' };
+                prepareGround();
+                const ok = startBlowBubbles(false, true);
+                return ok ? { ok: true, message: '已试播：连吹一串正圆泡泡。' } : { ok: false, kind: 'warn', message: '当前状态暂无法吹泡泡。' };
+              }
+              case 'fishing': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('fishing')) return { ok: false, kind: 'warn', message: '请先在上方开启「深海钓鱼」后再试播。' };
+                if (wasRunningInSession) return { ok: false, kind: 'warn', message: '当前有任务运行中，请等任务结束后再试播钓鱼。' };
+                prepareGround();
+                const ok = startDeepSeaFishing();
+                return ok ? { ok: true, message: '已试播：甩竿钓鱼中，关闭设置即可观看起竿。' } : { ok: false, kind: 'warn', message: '当前状态暂无法钓鱼。' };
+              }
+              case 'spawnBug': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('bugHunt')) return { ok: false, kind: 'warn', message: '请先在上方开启「报错捉虫」后再试播。' };
+                const rec = spawnCrawlBug();
+                return rec ? { ok: true, message: '已放出 SVG 小甲虫，可以直接点它拍扁。' } : { ok: false, kind: 'warn', message: '小甲虫生成失败。' };
+              }
+              case 'signHold': {
+                prepareGround();
+                showSignCard('试播中!', 'warn', 5200, true);
+                return { ok: true, message: '已试播：举起动态文字木框牌（5 秒）。' };
+              }
+              case 'dizzy': {
+                stopFishing(true);
+                hideSignCard(false);
+                enterDizzy('试播：天旋地转，快点我复活！', DIZZY_DURATION_MS);
+                return { ok: true, message: '已试播：蚊香眼晕倒（点鲸娘可立即复活）。' };
+              }
+              case 'sunglasses': {
+                prepareGround();
+                currentAction = 'sunglasses';
+                setWrapAnim('pf-cool-pose');
+                startFrameLoop(['sunglasses'], 900, false);
+                spawnParticles(['😎', '✨', '🏆']);
+                showBubble(randomOf(SUNGLASSES_LINES), 2600, 'react');
+                applyTransform();
+                afterSeq(3600, () => {
+                  if (!disposed && !isDragging && mode === 'idle' && currentAction === 'sunglasses') enterIdleActivity('coffee', false);
+                });
+                return { ok: true, message: '已试播：墨镜叉腰酷炫收工。' };
+              }
+              case 'swim': {
+                const m = needMotion(); if (m) return m;
+                prepareGround();
+                const cr = getComposerRect();
+                const floorY = getFloorY();
+                const tx = posX > window.innerWidth * 0.5 ? Math.max(24, posX - 180) : Math.min(window.innerWidth - PET_SIZE - 24, posX + 180);
+                const ty = cr !== null && posY <= getComposerTopY(cr) + 12 ? getComposerTopY(cr) : floorY;
+                mode = 'moving';
+                currentAction = 'swim';
+                facingLeft = tx < posX;
+                setWrapAnim('pf-swim-glide');
+                startFrameLoop(['swim_f1'], 900, false);
+                spawnParticles(['🫧']);
+                moveLinear(tx, ty, GROUND_WALK_SPEED * 0.72, () => enterIdleActivity(null, false));
+                return { ok: true, message: '已试播：侧身浮游吐泡泡。' };
+              }
+              case 'snow': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('weather')) return { ok: false, kind: 'warn', message: '请先在上方开启「深海天气」后再试播。' };
+                const ok = startWeather('snow');
+                return ok ? { ok: true, message: '已试播：深海像素雪。' } : { ok: false, kind: 'warn', message: '像素雪未能启动。' };
+              }
+              case 'bubbleRain': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('weather')) return { ok: false, kind: 'warn', message: '请先在上方开启「深海天气」后再试播。' };
+                const ok = startWeather('bubbles');
+                return ok ? { ok: true, message: '已试播：深海气泡雨。' } : { ok: false, kind: 'warn', message: '气泡雨未能启动。' };
+              }
+              case 'umbrella': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('weather')) return { ok: false, kind: 'warn', message: '请先在上方开启「深海天气」后再试播。' };
+                if (wasRunningInSession) return { ok: false, kind: 'warn', message: '当前有任务运行中，请等任务结束后再试播撑伞漫步。' };
+                prepareGround();
+                startWeather('snow');
+                startUmbrellaStroll();
+                return { ok: true, message: '已试播：深海雪 + 撑蕾丝洋伞漫步。' };
+              }
+              case 'toyFish': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('toys')) return { ok: false, kind: 'warn', message: '请先在上方开启「小鱼干与海星」后再试播。' };
+                const toy = spawnToyProp('prop_fish');
+                return toy ? { ok: true, message: '已扔出一条小鱼干，关闭设置即可拖甩或看她追踢。' } : { ok: false, kind: 'warn', message: '小鱼干生成失败。' };
+              }
+              case 'toyStarfish': {
+                const m = needMotion(); if (m) return m;
+                if (!featureEnabled('toys')) return { ok: false, kind: 'warn', message: '请先在上方开启「小鱼干与海星」后再试播。' };
+                const toy = spawnToyProp('prop_starfish');
+                return toy ? { ok: true, message: '已扔出一颗海星，关闭设置即可拖甩或看她追踢。' } : { ok: false, kind: 'warn', message: '海星生成失败。' };
+              }
+              case 'pout': {
+                prepareGround();
+                enterPout(POUT_DURATION_MS, '哼，试播也不许戳太重！');
+                return { ok: true, message: '已试播：抱胸鼓脸（摸头上半区哄好）。' };
+              }
+              case 'sleep': {
+                prepareGround();
+                enterSleep(true);
+                return { ok: true, message: '已试播：去角落呼吸熟睡。' };
+              }
+              default:
+                return { ok: false, kind: 'warn', message: `未知试播项：${id}` };
+            }
+          }
+          previewHandler = runPreviewAction;
+
           scheduleNextWeather(true);
           scheduleNextToySpawn(true);
+          refreshSeasonalHat(true);
+          seasonalCheckTimer = window.setInterval(() => refreshSeasonalHat(false), 60000);
           syncAll();
 
           return () => {
             disposed = true;
+            if (previewHandler === runPreviewAction) previewHandler = null;
             unsubscribeSettings();
             observer.disconnect();
             window.clearInterval(timer);
@@ -6861,6 +7969,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             toySpawnTimer = null;
             window.clearTimeout(weatherNextTimer);
             weatherNextTimer = null;
+            window.clearInterval(seasonalCheckTimer);
+            seasonalCheckTimer = null;
+            stopFishing(true);
+            hideSignCard(false);
+            while (crawlBugs.length > 0) removeCrawlBug(crawlBugs[0], true);
+            stopCrawlBugRaf();
             stopBackspacePanic(false);
             stopInputDoze(false);
             clearHookTimers();
@@ -6913,6 +8027,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             petEl.remove();
             hookEl.remove();
             style.remove();
+            document.body.classList.remove('pf-preview-front');
             for (const node of document.querySelectorAll('[data-pf-ui], .pf-done-toast, .pf-drag-ghost')) node.remove();
             for (const node of document.querySelectorAll('[data-pf-variant], [data-pf-done], [data-pf-seconds], [data-pf-a11y]')) {
               node.removeAttribute('data-pf-variant');

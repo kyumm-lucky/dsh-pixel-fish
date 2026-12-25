@@ -25,10 +25,32 @@ const PIXEL_FISH_FEATURES = Object.freeze([
   { id: 'inputCompanion', group: '显示与陪伴', label: '输入陪写', description: '打字时凑近陪看、回车后蹦跳；连按删除会抱头，停顿十秒会打盹。' },
   { id: 'autoRoam', group: '显示与陪伴', label: '自主活动', description: '空闲时自己散步、爬墙、倒挂、串门和小憩；关闭后留在原地安静陪你。' },
   { id: 'sessionReport', group: '显示与陪伴', label: '收工消耗播报', description: '每次会话结束后，鲸娘用气泡播报本轮/累计 token、缓存命中、耗时及套餐余量变化。' },
+  { id: 'usageAlert', group: '显示与陪伴', label: '盘中余量预警', description: '运行中当套餐余量偏低（≤20% / ≤10%）或上下文 token 偏高（≥150K / ≥250K）时，举牌提醒省额度或压缩上下文。' },
   { id: 'mischief', group: '空闲娱乐', label: '桌面捣蛋', description: '给界面文字盖贴纸、弄歪、啃缺口、踢徽章和留小脚印。' },
   { id: 'soapBubbles', group: '空闲娱乐', label: '吹泡泡', description: '自主活动时会吹出一串能戳破的透明泡泡。' },
   { id: 'toys', group: '空闲娱乐', label: '小鱼干与海星', description: '偶尔滚出能拖动、甩飞的小道具，鲸娘会追着踢回来。' },
   { id: 'weather', group: '空闲娱乐', label: '深海天气', description: '偶尔下起像素雪或深海气泡雨，她会撑起蕾丝洋伞。' },
+  { id: 'fishing', group: '空闲娱乐', label: '深海钓鱼', description: '空闲坐在输入框或平台边时甩出鱼线钓鱼，可能钓起小鱼干、破拖鞋或 BUG。' },
+  { id: 'bugHunt', group: '空闲娱乐', label: '报错捉虫', description: '工具报错后偶发 SVG 小甲虫在边缘乱爬，鲸娘会拎拍子冲过去拍扁，你也可以直接点击帮忙。' },
+  { id: 'seasonalProps', group: '空闲娱乐', label: '节日挂件', description: '按本地日期自动切换节日 SVG 小挂件（圣诞帽、1024 发卡、新年装饰及周五下班前倒计时）。' },
+]);
+
+const PIXEL_FISH_PREVIEW_ACTIONS = Object.freeze([
+  { id: 'giantBubble', label: '🫧 吹大泡泡', description: '必出 54–78 px 超级大泡泡' },
+  { id: 'bubbles', label: '🫧 普通泡泡', description: '连吹一串正圆虹彩泡泡' },
+  { id: 'fishing', label: '🎣 深海钓鱼', description: '甩出鱼线等咬钩起竿' },
+  { id: 'spawnBug', label: '🐛 刷一只 BUG', description: '放出一只乱爬 SVG 甲虫' },
+  { id: 'signHold', label: '🪧 举牌提醒', description: '举起动态文字木框牌' },
+  { id: 'dizzy', label: '💫 蚊香眼晕倒', description: '晕倒摇晃，点她复活' },
+  { id: 'sunglasses', label: '😎 墨镜收工', description: '叉腰耍帅庆祝姿态' },
+  { id: 'swim', label: '🌊 侧身浮游', description: '吐泡泡缓慢游一段' },
+  { id: 'snow', label: '❄️ 深海像素雪', description: '立即触发一场像素雪' },
+  { id: 'bubbleRain', label: '🫧 深海气泡雨', description: '立即冒起气泡雨' },
+  { id: 'umbrella', label: '☂️ 撑伞漫步', description: '下雪并撑蕾丝洋伞散步' },
+  { id: 'toyFish', label: '🐟 扔小鱼干', description: '掉出可甩飞的小鱼干' },
+  { id: 'toyStarfish', label: '⭐ 扔海星', description: '掉出可甩飞的海星' },
+  { id: 'pout', label: '💢 鼓脸生气', description: '抱胸鼓脸，摸头哄好' },
+  { id: 'sleep', label: '💤 小憩睡觉', description: '去角落呼吸熟睡' },
 ]);
 
 const PIXEL_FISH_TEXT_TARGETS = Object.freeze({
@@ -84,6 +106,12 @@ const PIXEL_FISH_TEXT_TARGETS = Object.freeze({
   blowBubbles: BUBBLE_BLOW_LINES,
   playToy: TOY_PLAY_LINES,
   weather: WEATHER_LINES,
+  dizzy: DIZZY_LINES,
+  revive: REVIVE_LINES,
+  sunglasses: SUNGLASSES_LINES,
+  fishing: FISHING_LINES,
+  bugHunt: BUG_HUNT_LINES,
+  usageAlert: USAGE_ALERT_LINES,
 });
 
 const PIXEL_FISH_TEXT_DEFAULTS = Object.freeze(Object.fromEntries(
@@ -150,6 +178,12 @@ const PIXEL_FISH_EXTRA_TEXT_GROUPS = Object.freeze([
       { key: 'blowBubbles', label: '吹泡泡' },
       { key: 'playToy', label: '追逐小鱼干或海星' },
       { key: 'weather', label: '深海雪或气泡雨' },
+      { key: 'fishing', label: '深海钓鱼' },
+      { key: 'bugHunt', label: '报错捉虫' },
+      { key: 'dizzy', label: '晕倒时' },
+      { key: 'revive', label: '摸头复活时' },
+      { key: 'sunglasses', label: '墨镜酷炫收工' },
+      { key: 'usageAlert', label: '盘中余量与上下文预警' },
     ],
   },
 ]);
@@ -610,6 +644,56 @@ const PIXEL_FISH_SETTINGS_CSS = `
 .pf-settings-btn:disabled { opacity: .4; cursor: not-allowed; }
 .pf-settings-btn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 2px; }
 .pf-settings-empty { padding: 28px 20px; text-align: center; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 12.5px; }
+.pf-settings-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.pf-settings-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.24));
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.06);
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.pf-settings-preview-btn:hover:not(:disabled) {
+  border-color: var(--dsw-alias-state-business-primary, #4d6bfe);
+  background: var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.14));
+}
+.pf-settings-preview-btn:active:not(:disabled) { transform: scale(0.97); }
+.pf-settings-preview-btn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #4d6bfe); outline-offset: 2px; }
+.pf-settings-preview-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pf-settings-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.pf-settings-preview-bar .pf-settings-details-desc { margin: 0; flex: 1 1 220px; }
+.pf-settings-preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary, #cbd5e1);
+  font-size: 11.5px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.pf-settings-preview-toggle input { margin: 0; accent-color: var(--dsw-alias-state-business-primary, #4d6bfe); cursor: pointer; }
 
 @media (max-width: 680px) {
   .pf-settings-grid { grid-template-columns: 1fr; }
@@ -624,7 +708,7 @@ const PIXEL_FISH_SETTINGS_CSS = `
 }
 `;
 
-function createPixelFishSettingsView(React, form) {
+function createPixelFishSettingsView(React, form, onPreview = null) {
   const h = React.createElement;
 
   function SettingsSwitch({ checked, label, disabled, onChange }) {
@@ -675,6 +759,26 @@ function createPixelFishSettingsView(React, form) {
     const [expandedActions, setExpandedActions] = React.useState(() => new Set(['typing']));
     const [searchQuery, setSearchQuery] = React.useState('');
     const [onlyCustom, setOnlyCustom] = React.useState(false);
+    const [previewOpen, setPreviewOpen] = React.useState(false);
+    const [autoCloseOnPreview, setAutoCloseOnPreview] = React.useState(() => safeGetStorage('pf_preview_autoclose') === '1');
+    const rootRef = React.useRef(null);
+
+    React.useEffect(() => {
+      const elevate = previewOpen && activeTab === 'general' && !autoCloseOnPreview;
+      document.body.classList.toggle('pf-preview-front', elevate);
+      return () => { document.body.classList.remove('pf-preview-front'); };
+    }, [previewOpen, activeTab, autoCloseOnPreview]);
+
+    function closeSettingsDialog() {
+      const root = rootRef.current;
+      const dialog = root && typeof root.closest === 'function' ? root.closest('[role="dialog"], dialog, [class*="modal" i], [class*="Modal"]') : null;
+      if (dialog) {
+        const closeBtn = dialog.querySelector('button[aria-label*="关闭"], button[aria-label*="Close" i], button[title*="关闭"], button[title*="Close" i]');
+        if (closeBtn) { closeBtn.click(); return true; }
+      }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      return true;
+    }
 
     React.useEffect(() => {
       if (typeof form.subscribe !== 'function') return undefined;
@@ -966,7 +1070,7 @@ function createPixelFishSettingsView(React, form) {
 
     return h(React.Fragment, null,
       h('style', null, PIXEL_FISH_SETTINGS_CSS),
-      h('div', { className: 'pf-settings' },
+      h('div', { className: 'pf-settings', ref: rootRef },
         h('div', { className: 'pf-settings-top' },
           h('div', { className: 'pf-settings-top-inner' },
             h('header', { className: 'pf-settings-header' },
@@ -1066,6 +1170,65 @@ function createPixelFishSettingsView(React, form) {
                   h('span', { className: 'pf-settings-card-subtitle' }, '不想被打扰时可仅保留安静陪伴'),
                 ),
                 ...featureBlocks,
+              ),
+              h('details', {
+                className: 'pf-settings-card pf-settings-details',
+                open: previewOpen,
+                onToggle: (event) => setPreviewOpen(event.currentTarget.open),
+              },
+                h('summary', null,
+                  h('span', null,
+                    '动作与彩蛋试播台',
+                    h('span', { className: 'pf-settings-summary-count' }, `${PIXEL_FISH_PREVIEW_ACTIONS.length} 项`),
+                  ),
+                ),
+                h('div', { className: 'pf-settings-details-body' },
+                  h('div', { className: 'pf-settings-preview-bar' },
+                    h('p', { className: 'pf-settings-details-desc' }, autoCloseOnPreview ? '点击后自动收起设置（有未保存改动时改为置顶试播）。' : '试播时鲸娘和特效临时置顶浮在设置上方，可直接连点体验或拖拽她观看。'),
+                    h('label', { className: 'pf-settings-preview-toggle' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: autoCloseOnPreview,
+                        onChange: (event) => {
+                          const next = event.target.checked;
+                          setAutoCloseOnPreview(next);
+                          safeSetStorage('pf_preview_autoclose', next ? '1' : '0');
+                        },
+                      }),
+                      '点击后收起设置',
+                    ),
+                  ),
+                  h('div', { className: 'pf-settings-preview-grid' },
+                    ...PIXEL_FISH_PREVIEW_ACTIONS.map((item) => h('button', {
+                      key: item.id,
+                      type: 'button',
+                      className: 'pf-settings-preview-btn',
+                      title: item.description,
+                      disabled: typeof onPreview !== 'function',
+                      onClick: () => {
+                        if (typeof onPreview !== 'function') return;
+                        if (autoCloseOnPreview && !dirty) {
+                          document.body.classList.remove('pf-preview-front');
+                          closeSettingsDialog();
+                          window.setTimeout(() => { onPreview(item.id); }, 140);
+                          return;
+                        }
+                        if (autoCloseOnPreview && dirty) {
+                          document.body.classList.add('pf-preview-front');
+                        }
+                        const res = onPreview(item.id);
+                        if (res && typeof res === 'object') {
+                          const suffix = autoCloseOnPreview && dirty ? '（有未保存更改，已临时置顶试播）' : '';
+                          setNotice({ kind: res.kind || (res.ok ? 'ok' : 'warn'), text: `${res.message}${suffix}` });
+                        } else if (res) {
+                          setNotice({ kind: 'ok', text: `已试播：${item.label}` });
+                        } else {
+                          setNotice({ kind: 'warn', text: `暂时无法试播「${item.label}」。` });
+                        }
+                      },
+                    }, item.label)),
+                  ),
+                ),
               ),
             ) : null,
             activeTab === 'actions' ? h(React.Fragment, null, ...primaryEditors) : null,
