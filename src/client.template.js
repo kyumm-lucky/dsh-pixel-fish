@@ -29,6 +29,12 @@
   const GRAVITY_PX_S2 = 1250;
 
   const STALL_COFFEE_MS = 25000;
+  const STALL_MILESTONES_SEC = [60, 180, 300];
+  const STALL_MILESTONE_ALERTS = [
+    { sec: 60, text: '这一步跑满 1 分钟了，还在等响应', ms: 3200, style: 'normal', rx: 'pf-pause-nod', particles: ['⏳'] },
+    { sec: 180, text: '卡了 3 分钟没推进，要不看看是不是在等权限或超时？', ms: 4200, style: 'react', rx: 'pf-react-jump', particles: ['⏳', '👀'] },
+    { sec: 300, text: '这一步已经 5 分钟没动了，建议检查一下', ms: 5000, style: 'error', rx: 'pf-react-err', particles: ['❗', '⏳'] },
+  ];
   const ERROR_COOLDOWN_MS = 15000;
   const AMBIENT_BUBBLE_COOLDOWN_MS = 22000; // 自动台词全局冷却，避免话太多刷屏
   const MISCHIEF_COOLDOWN_MS = 9000;        // 自主搞破坏冷却
@@ -111,6 +117,13 @@
   const TOY_PLAY_LINES = ['小鱼干别跑', '看我一脚踢飞', '哼，抓住了'];
   const WEATHER_LINES = ['下深海雪啦', '撑好小伞慢慢走', '冒泡泡雨了'];
   const DOZE_WAKE_LINES = ['嘶——终于继续打了？', '醒了醒了，别发呆啦'];
+  const HOOK_SNAP_PX = 54;
+  const HOOK_POKE_LINES = ['别晃晕啦', '放我下来嘛', '哼，挂就挂着'];
+  const PARACHUTE_MIN_DROP_PX = 125;
+  const PARACHUTE_OPEN_AFTER_PX = 44;
+  const PARACHUTE_OPEN_MIN_CLEAR_PX = 42;
+  const PARACHUTE_TERMINAL_VY = 112;
+  const PARACHUTE_LINES = ['开伞——', '浮起来啦', '水母接住我！', '慢慢飘～'];
   const TRAILING_BADGE_RE = /^(刚刚|\d+\s*(?:秒|分钟|小时|天|周|月|年)|\d+)$/;
 
   // ── 全套重新设计的动作定义与毒舌女仆文案 ──
@@ -535,6 +548,7 @@ body[data-ds-dark-theme] .pf-global-pet {
 
 /* 全方向均使用正立专属姿态帧（侧墙用 climb，顶边用双手抓顶横爬 ceil），彻底告别硬旋转 */
 .pf-pet-orient {
+  position: relative;
   width: 100%;
   height: 100%;
   transform-origin: center center;
@@ -627,29 +641,100 @@ body[data-ds-dark-theme] .pf-global-pet {
   70% { transform: translateY(-1px) rotate(-1deg); }
   100% { transform: translateY(0) rotate(0deg); }
 }
-.pf-pet-sprite-wrap.pf-yawn-anim { animation: pf-yawn-anim 1180ms ease-in-out forwards; }
+.pf-pet-sprite-wrap.pf-yawn-anim {
+  transform-origin: 48% 86%;
+  animation: pf-yawn-anim 1050ms ease-in-out forwards;
+}
 @keyframes pf-yawn-anim {
-  0% { transform: translateY(0) rotate(0deg); }
-  28% { transform: translateY(-2px) rotate(-2deg); }
-  58% { transform: translateY(-1px) rotate(1deg); }
-  100% { transform: translateY(2px) rotate(-4deg); }
+  0%   { transform: translate(0, 0) scale(1, 1) rotate(0deg); }
+  26%  { transform: translate(0, -4%) scale(0.98, 1.03) rotate(-2deg); }
+  58%  { transform: translate(0, 1%) scale(1.01, 0.98) rotate(1deg); }
+  82%  { transform: translate(0, 3%) scale(1.02, 0.96) rotate(-2deg); }
+  100% { transform: translate(0, 5%) scale(1.03, 0.94) rotate(-5deg); }
 }
 .pf-pet-sprite-wrap.pf-flop-anim {
-  transform-origin: 42% 88%;
-  animation: pf-flop-anim 400ms cubic-bezier(0.45, 0, 0.85, 0.7) forwards;
+  transform-origin: 48% 86%;
+  animation: pf-flop-anim 360ms cubic-bezier(0.38, 0.05, 0.72, 1) forwards;
 }
 @keyframes pf-flop-anim {
-  0% { transform: translate(0, 2px) rotate(-4deg); opacity: 1; }
-  55% { transform: translate(-2px, 4px) rotate(-18deg); opacity: 1; }
-  100% { transform: translate(-3px, 5px) rotate(-32deg); opacity: 1; }
+  0%   { transform: translate(0, 5%) scale(1.03, 0.94) rotate(-5deg); opacity: 1; }
+  35%  { transform: translate(-2%, 8%) scale(1.02, 0.95) rotate(-14deg); opacity: 1; }
+  72%  { transform: translate(-4%, 11%) scale(0.99, 0.97) rotate(-26deg); opacity: 0.98; }
+  100% { transform: translate(-5%, 13%) scale(0.97, 0.96) rotate(-32deg); opacity: 0.92; }
 }
 .pf-pet-sprite-wrap.pf-sleep-settle {
-  transform-origin: 48% 82%;
-  animation: pf-sleep-settle 260ms ease-out forwards;
+  transform-origin: 48% 86%;
+  animation: pf-sleep-settle 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 @keyframes pf-sleep-settle {
-  0% { transform: translate(-1px, 1px) rotate(-6deg); opacity: 1; }
-  100% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  0%   { transform: translate(0, -8%) scale(0.96, 1.02) rotate(5deg); opacity: 0.35; }
+  45%  { transform: translate(0, 2%) scale(1.03, 0.95) rotate(-1.5deg); opacity: 1; }
+  75%  { transform: translate(0, -1%) scale(0.99, 1.01) rotate(0.5deg); opacity: 1; }
+  100% { transform: translate(0, 0) scale(1, 1) rotate(0deg); opacity: 1; }
+}
+.pf-sleep-fadeout {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  display: block;
+  transform-origin: 48% 86%;
+  animation: pf-sleep-fadeout 260ms ease-out forwards;
+}
+@keyframes pf-sleep-fadeout {
+  0%   { transform: translate(-5%, 13%) scale(0.97, 0.96) rotate(-32deg); opacity: 0.92; }
+  100% { transform: translate(-6%, 16%) scale(0.95, 0.94) rotate(-38deg); opacity: 0; }
+}
+.pf-parachute-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: 84%;
+  width: 118%;
+  aspect-ratio: 1 / 1;
+  margin-left: -59%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: 50% 96%;
+  z-index: 2;
+  filter: drop-shadow(0 2px 6px rgba(96, 165, 250, 0.28));
+  animation: pf-parachute-deploy 320ms cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+body[data-ds-dark-theme] .pf-parachute-wrap {
+  filter: drop-shadow(0 0 8px rgba(147, 197, 253, 0.42));
+}
+.pf-parachute-wrap.pf-is-gliding {
+  animation: pf-parachute-breathe 2.2s ease-in-out infinite;
+}
+.pf-parachute-wrap.pf-is-stowing {
+  animation: pf-parachute-stow 240ms ease-in forwards;
+}
+.pf-parachute-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+@keyframes pf-parachute-deploy {
+  0%   { opacity: 0; transform: scale(0.18, 0.1) translateY(16%); }
+  62%  { opacity: 1; transform: scale(1.12, 1.06) translateY(-2%); }
+  100% { opacity: 1; transform: scale(1, 1) translateY(0%); }
+}
+@keyframes pf-parachute-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.045, 0.96); }
+}
+@keyframes pf-parachute-stow {
+  0%   { opacity: 1; transform: scale(1, 1) translateY(0%); }
+  100% { opacity: 0; transform: scale(0.55, 0.12) translateY(18%); }
 }
 .pf-pet-sprite-wrap.pf-sleep-nudge { animation: pf-sleep-nudge 360ms ease-in-out; }
 @keyframes pf-sleep-nudge {
@@ -733,6 +818,19 @@ body[data-ds-dark-theme] .pf-pet-thought.pf-is-error {
   background: rgba(127, 29, 29, 0.35);
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.4);
+}
+.pf-pet-thought.pf-is-report {
+  white-space: pre-line;
+  max-width: min(310px, calc(100vw - 24px));
+  padding: 6px 11px;
+  border-radius: 13px;
+  line-height: 1.48;
+  border-color: rgba(59, 130, 246, 0.34);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+body[data-ds-dark-theme] .pf-pet-thought.pf-is-report {
+  border-color: rgba(96, 165, 250, 0.42);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
 }
 .pf-pet-thought.pf-is-reacting .pf-think-dots span { background: var(--pf-ui-bubble-fg); }
 
@@ -903,7 +1001,7 @@ body[data-ds-dark-theme] .pf-footprint {
 }
 .pf-footprint.pf-footprint-out { opacity: 0; }
 
-/* 运行/完成任务标题微弹与蹲守呼吸高亮 */
+/* 运行/完成任务标题微弹（去掉外层蓝色呼吸框，保持侧栏干净） */
 .pf-title-thump {
   animation: pf-title-thump 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -912,13 +1010,16 @@ body[data-ds-dark-theme] .pf-footprint {
   35% { translate: 0 2.5px; }
   70% { translate: 0 -1px; }
 }
-.pf-row-watching {
-  animation: pf-row-watch-pulse 2.2s ease-in-out infinite;
-  border-radius: 6px;
+.pf-badge-bonk {
+  transform-origin: center center;
+  animation: pf-badge-bonk 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-@keyframes pf-row-watch-pulse {
-  0%, 100% { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.18); }
-  50% { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.55), 0 0 8px rgba(59, 130, 246, 0.16); }
+@keyframes pf-badge-bonk {
+  0%   { transform: translate(0, 0) scale(1, 1); }
+  24%  { transform: translate(-2px, 1px) scale(0.88, 1.12); }
+  52%  { transform: translate(1px, -1px) scale(1.08, 0.92); }
+  78%  { transform: translate(0, 0.5px) scale(0.97, 1.03); }
+  100% { transform: translate(0, 0) scale(1, 1); }
 }
 
 /* D2 啃文字锯齿小缺口（纯背景遮罩贴片，不改真实文本） */
@@ -1021,6 +1122,89 @@ body[data-ds-dark-theme] .pf-footprint {
 @keyframes pf-umbrella-bob {
   0%, 100% { transform: translateY(0px) rotate(-1deg); }
   50%      { transform: translateY(-1.8px) rotate(1deg); }
+}
+
+/* 右侧安静挂钩（珊瑚粉小章鱼 · 软萌吸盘）与挂起钟摆晃动 */
+.pf-wall-hook {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 44px;
+  z-index: 44;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 39px 16px;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.16));
+  transition: opacity 200ms ease, filter 180ms ease;
+}
+body[data-ds-dark-theme] .pf-wall-hook {
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.42));
+}
+.pf-wall-hook svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pf-wall-hook.pf-hook-show {
+  opacity: 0.96;
+}
+.pf-wall-hook.pf-hook-occupied {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.pf-wall-hook.pf-hook-occupied:hover {
+  filter: drop-shadow(0 2px 7px rgba(251, 113, 133, 0.42));
+}
+.pf-wall-hook.pf-hook-hot {
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(251, 113, 133, 0.65)) drop-shadow(0 2px 4px rgba(15, 23, 42, 0.18));
+}
+body[data-ds-dark-theme] .pf-wall-hook.pf-hook-hot {
+  filter: drop-shadow(0 0 9px rgba(253, 164, 175, 0.72)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+.pf-hook-hot .pf-hook-halo {
+  opacity: 0.85;
+}
+.pf-hook-halo {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.pf-pet-sprite-wrap.pf-hook-swing-lg {
+  transform-origin: 50% 4px;
+  animation: pf-hook-swing-lg 1100ms cubic-bezier(0.37, 0, 0.63, 1);
+}
+@keyframes pf-hook-swing-lg {
+  0%   { transform: rotate(0deg); }
+  18%  { transform: rotate(17deg); }
+  38%  { transform: rotate(-12deg); }
+  58%  { transform: rotate(7.5deg); }
+  76%  { transform: rotate(-4deg); }
+  90%  { transform: rotate(1.8deg); }
+  100% { transform: rotate(0deg); }
+}
+.pf-pet-sprite-wrap.pf-hook-swing-md {
+  transform-origin: 50% 4px;
+  animation: pf-hook-swing-md 820ms cubic-bezier(0.37, 0, 0.63, 1);
+}
+@keyframes pf-hook-swing-md {
+  0%   { transform: rotate(0deg); }
+  22%  { transform: rotate(11deg); }
+  48%  { transform: rotate(-7.5deg); }
+  72%  { transform: rotate(4deg); }
+  88%  { transform: rotate(-1.8deg); }
+  100% { transform: rotate(0deg); }
+}
+.pf-pet-sprite-wrap.pf-hook-swing-sm {
+  transform-origin: 50% 4px;
+  animation: pf-hook-swing-sm 620ms cubic-bezier(0.37, 0, 0.63, 1);
+}
+@keyframes pf-hook-swing-sm {
+  0%   { transform: rotate(0deg); }
+  28%  { transform: rotate(6deg); }
+  62%  { transform: rotate(-3.5deg); }
+  100% { transform: rotate(0deg); }
 }
 
 /* 可戳破半透明深海泡泡 */
@@ -1233,11 +1417,176 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             '</div>',
           ].join(''));
           const figureEl = petEl.querySelector('.pf-pet-figure');
+          const orientEl = petEl.querySelector('.pf-pet-orient');
           const wrapEl = petEl.querySelector('.pf-pet-sprite-wrap');
           const imgEl = petEl.querySelector('.pf-pet-img');
           const thoughtEl = petEl.querySelector('.pf-pet-thought');
           const statusText = petEl.querySelector('[data-pf-copy]');
           document.body.append(petEl);
+
+          const hookEl = document.createElement('div');
+          hookEl.className = 'pf-wall-hook';
+          hookEl.setAttribute('data-pf-ui', 'wall-hook');
+          hookEl.title = '拖拽挂上安静休息，双击摘下';
+          hookEl.innerHTML = [
+            '<svg viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">',
+            '<defs>',
+            '<radialGradient id="pf-hook-op" cx="35%" cy="28%" r="72%">',
+            '<stop offset="0%" stop-color="#ffe4e6"/><stop offset="50%" stop-color="#fb7185"/><stop offset="100%" stop-color="#e11d48"/>',
+            '</radialGradient>',
+            '<linearGradient id="pf-hook-oparm" x1="5" y1="15" x2="32" y2="33" gradientUnits="userSpaceOnUse">',
+            '<stop offset="0%" stop-color="#fda4af"/><stop offset="55%" stop-color="#fb7185"/><stop offset="100%" stop-color="#be123c"/>',
+            '</linearGradient>',
+            '</defs>',
+            // 磁吸热区柔光圈
+            '<circle class="pf-hook-halo" cx="11.5" cy="30" r="10.5" fill="rgba(251,113,133,0.24)" stroke="rgba(253,164,175,0.8)" stroke-width="1"/>',
+            // 后方小触手
+            '<path d="M35.5 23.5C34 27 31.5 28.5 29 27.8" stroke="#9f1239" stroke-width="3.2" stroke-linecap="round"/>',
+            '<path d="M35.5 23.5C34 27 31.5 28.5 29 27.8" stroke="#fda4af" stroke-width="1.8" stroke-linecap="round"/>',
+            '<path d="M30 22.5C27.5 24.8 25.2 25.2 23.5 24.2" stroke="#9f1239" stroke-width="2.8" stroke-linecap="round"/>',
+            '<path d="M30 22.5C27.5 24.8 25.2 25.2 23.5 24.2" stroke="#fda4af" stroke-width="1.5" stroke-linecap="round"/>',
+            // 主卷曲触手挂钩
+            '<path d="M31 18.5C25.5 18.5 20.5 18.2 18.8 21.5C17.2 24.6 18.2 31.8 11.6 32.2C6.8 32.5 4.4 28.8 5.2 24.2C5.6 22.1 7.6 21.4 8.6 22.8" stroke="#881337" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>',
+            '<path d="M31 18.5C25.5 18.5 20.5 18.2 18.8 21.5C17.2 24.6 18.2 31.8 11.6 32.2C6.8 32.5 4.4 28.8 5.2 24.2C5.6 22.1 7.6 21.4 8.6 22.8" stroke="url(#pf-hook-oparm)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+            // 奶白小吸盘
+            '<circle cx="24" cy="20.6" r="1.2" fill="#fff1f2" stroke="#e11d48" stroke-width="0.5"/>',
+            '<circle cx="19.6" cy="26.4" r="1.2" fill="#fff1f2" stroke="#e11d48" stroke-width="0.5"/>',
+            '<circle cx="14.8" cy="33.1" r="1.15" fill="#fff1f2" stroke="#e11d48" stroke-width="0.5"/>',
+            '<circle cx="9.2" cy="33" r="1.1" fill="#fff1f2" stroke="#e11d48" stroke-width="0.5"/>',
+            '<circle cx="5.4" cy="29.4" r="1" fill="#fff1f2" stroke="#e11d48" stroke-width="0.5"/>',
+            // 圆润章鱼脑袋（贴右缘）
+            '<path d="M39.5 4.5C32.2 4.5 26.8 9.2 26.8 15.8C26.8 20.6 29.8 24.2 34.8 24.6H39.5Z" fill="url(#pf-hook-op)" stroke="#881337" stroke-width="1"/>',
+            '<ellipse cx="33.2" cy="9.2" rx="3.2" ry="1.8" transform="rotate(-24 33.2 9.2)" fill="rgba(255,255,255,0.48)"/>',
+            // 弯弯笑眼、腮红与小珍珠发夹
+            '<path d="M29 16.5Q30.6 14.8 32.2 16.5" stroke="#4c0519" stroke-width="1.35" stroke-linecap="round"/>',
+            '<path d="M34.6 16.5Q36.2 14.8 37.8 16.5" stroke="#4c0519" stroke-width="1.35" stroke-linecap="round"/>',
+            '<ellipse cx="29.6" cy="18.8" rx="1.7" ry="0.9" fill="#fecdd3" opacity="0.9"/>',
+            '<ellipse cx="37.1" cy="18.8" rx="1.7" ry="0.9" fill="#fecdd3" opacity="0.9"/>',
+            '<circle cx="33.4" cy="19.6" r="1" fill="#be123c"/>',
+            '<circle cx="29.2" cy="8.4" r="1.8" fill="#fef08a" stroke="#b45309" stroke-width="0.6"/>',
+            '<circle cx="28.6" cy="7.9" r="0.6" fill="#fff"/>',
+            '</svg>',
+          ].join('');
+          document.body.append(hookEl);
+          let hookMoodTimer = null;
+          let hookDozeTimer = null;
+          let hookDozeFrame = 0;
+          let lastHookHoverAt = 0;
+          let hookHot = false;
+
+          function getHookAnchor(cr = getComposerRect()) {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            // 章鱼贴紧窗口最右缘（SVG 右缘在 x=39.5，触手内槽挂点在 x=11.5）
+            const hookX = vw - 28;
+            const hookY = cr !== null
+              ? Math.max(88, Math.min(vh - PET_SIZE - 56, cr.top - PET_SIZE - 36))
+              : Math.max(88, Math.round(vh * 0.66));
+            return { x: hookX, y: hookY };
+          }
+          function updateHookPosition(cr = getComposerRect()) {
+            const anchor = getHookAnchor(cr);
+            // SVG 弯卷触手内槽挂点位于 viewBox 内的 (11.5, 32)
+            const left = anchor.x - 11.5;
+            const top = anchor.y - 32;
+            const scale = hookHot ? 1.15 : 1;
+            hookEl.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${scale})`;
+            return anchor;
+          }
+          function setHookState(show, hot = false, occupied = false) {
+            hookHot = hot;
+            hookEl.classList.toggle('pf-hook-show', show);
+            hookEl.classList.toggle('pf-hook-hot', show && hot);
+            hookEl.classList.toggle('pf-hook-occupied', show && occupied);
+            if (show) updateHookPosition();
+          }
+          function clearHookTimers() {
+            window.clearTimeout(hookMoodTimer);
+            hookMoodTimer = null;
+            window.clearTimeout(hookDozeTimer);
+            hookDozeTimer = null;
+          }
+          function startHookDozeLoop() {
+            window.clearTimeout(hookDozeTimer);
+            hookDozeTimer = null;
+            if (disposed || surface !== 'hooked' || isDragging) return;
+            const step = () => {
+              if (disposed || surface !== 'hooked' || isDragging) return;
+              stopFrameLoop();
+              imgEl.src = hookDozeFrame % 2 === 0 ? SPRITES.doze_f1 : SPRITES.doze_f2;
+              hookDozeFrame += 1;
+              hookDozeTimer = window.setTimeout(step, 2400);
+            };
+            step();
+          }
+          function scheduleHookMood() {
+            clearHookTimers();
+            if (disposed || surface !== 'hooked' || isDragging) return;
+            stopFrameLoop();
+            imgEl.src = SPRITES.pout;
+            // 45s 后转为发呆，150s 后慢慢垂头打瞌睡
+            hookMoodTimer = window.setTimeout(() => {
+              if (disposed || surface !== 'hooked' || isDragging) return;
+              stopFrameLoop();
+              imgEl.src = SPRITES.thinking;
+              hookMoodTimer = window.setTimeout(() => {
+                if (disposed || surface !== 'hooked' || isDragging) return;
+                hookDozeFrame = 0;
+                startHookDozeLoop();
+              }, 105000);
+            }, 45000);
+          }
+          function hangOnHook() {
+            stopMove();
+            clearSeqTimers();
+            stopBehaviorTimer();
+            stopBackspacePanic(false);
+            stopInputDoze(false);
+            clearHookTimers();
+            activeLedge = null;
+            detachPerchedRunningRow();
+            detachSendBtn();
+            perchedToolCardEl = null;
+            isSlacking = false;
+            isInteracting = false;
+            facingLeft = false;
+            surface = 'hooked';
+            mode = 'hooked';
+            const anchor = updateHookPosition();
+            posX = anchor.x - PET_SIZE * 0.5;
+            posY = anchor.y - 2;
+            setHookState(true, false, true);
+            hideBubble();
+            playRx('pf-hook-swing-lg');
+            applyTransform();
+            scheduleHookMood();
+          }
+          function unhookAndDrop() {
+            if (surface !== 'hooked') return;
+            clearHookTimers();
+            hideBubble();
+            setHookState(false, false, false);
+            playRx('pf-react-wake');
+            dropToGround(() => {
+              if (wasRunningInSession) {
+                setWorkAction(pickWorkAction(), null, null, 0);
+                scheduleNextWorkIdle();
+              } else {
+                enterIdleActivity(null, false);
+              }
+            }, false, true);
+          }
+          function onHoverHooked() {
+            if (disposed || isDragging || surface !== 'hooked' || reducedMotion()) return;
+            const now = Date.now();
+            if (now - lastHookHoverAt < 900) return;
+            lastHookHoverAt = now;
+            playRx('pf-hook-swing-sm');
+          }
+          function onDblClickHook(event) {
+            event.stopPropagation();
+            if (surface === 'hooked' && !isDragging) unhookAndDrop();
+          }
 
           function findVisibleComposer() {
             const list = document.querySelectorAll('[data-composer-card]');
@@ -1666,6 +2015,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           let seqTimers = [];
           let behaviorTimer = null;
           let bubbleTimer = null;
+          let reportBubbleActive = false;
+          let reportBubbleHovering = false;
+          let reportBubbleRemainingMs = 0;
+          let reportBubbleStartedAt = 0;
+          let sessionStartSnapshot = null;
+          let reportRefreshTimers = [];
           let lastAmbientBubbleAt = 0;
           let finishDebounceTimer = null;
           let toastTimers = new Set();
@@ -1713,11 +2068,16 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           let lastLedgeKey = '';
           let lastStatKickAt = 0;
           let lastToolStampAt = 0;
-          let bubbleHopTimer = null;
+          let lastSubmitFxAt = 0;
+          let submitFxUntil = 0;
+          let lastComposerInputAt = 0;
           let errorStickerRec = null;
           let lastRunElapsedText = '';
           let lastRunElapsedSec = 0;
           let lastStepSig = '';
+          let lastStableStepSig = '';
+          let lastProgressAt = Date.now();
+          let stallMilestoneIdx = 0;
           let lastStepAt = Date.now();
           let lastErrorAt = 0;
           let lastMischiefAt = 0;
@@ -2050,58 +2410,205 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             return true;
           }
 
+          const badgeBonkStates = new WeakMap();
+
           function kickTrailingBadge(rowEl) {
             if (disposed || reducedMotion() || !featureEnabled('mischief') || !rowEl) return false;
             const badge = findRowTrailingBadge(rowEl);
             if (badge === null) return false;
-            const existing = mischiefStates.get(badge);
-            if (existing) window.clearTimeout(existing.timer);
-            const origTransform = existing ? existing.origTransform : badge.style.transform;
-            const origTransformOrigin = existing ? existing.origTransformOrigin : badge.style.transformOrigin;
-            const origTransition = existing ? existing.origTransition : badge.style.transition;
-            const origDisplay = existing ? existing.origDisplay : badge.style.display;
+            const prev = badgeBonkStates.get(badge);
+            if (prev) {
+              window.clearTimeout(prev.timer);
+              thumpTimers.delete(prev.timer);
+            }
+            const origDisplay = prev ? prev.origDisplay : badge.style.display;
             const cs = window.getComputedStyle(badge);
             if (cs.display === 'inline') badge.style.display = 'inline-block';
-            const kickX = randRange(9, 15);
-            const kickY = -randRange(2, 5);
-            const deg = (Math.random() < 0.5 ? -1 : 1) * randRange(24, 42);
-            badge.style.transformOrigin = 'center center';
-            badge.style.transition = 'transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1)';
-            badge.style.transform = `translate(${kickX.toFixed(1)}px, ${kickY.toFixed(1)}px) rotate(${deg.toFixed(1)}deg)`;
-            const timer = window.setTimeout(() => restoreMischiefEl(badge), BADGE_RESTORE_MS);
-            mischiefStates.set(badge, { origTransform, origTransformOrigin, origTransition, origDisplay, timer, kind: 'kick' });
+            badge.classList.remove('pf-badge-bonk');
+            void badge.offsetWidth;
+            badge.classList.add('pf-badge-bonk');
+            const timer = window.setTimeout(() => {
+              badge.classList.remove('pf-badge-bonk');
+              badge.style.display = origDisplay;
+              badgeBonkStates.delete(badge);
+              thumpTimers.delete(timer);
+            }, 440);
+            thumpTimers.add(timer);
+            badgeBonkStates.set(badge, { origDisplay, timer });
             spawnParticles(['💨', '⚡']);
             return true;
           }
 
-          function performLocalMischief(ledge = activeLedge, rowEl = null, force = false) {
+          function walkOnRowTo(targetX, y, speedPx, onDone) {
+            if (disposed || isDragging || reducedMotion() || Math.abs(targetX - posX) <= 14) {
+              if (!disposed && !isDragging) onDone?.();
+              return;
+            }
+            mode = 'moving';
+            facingLeft = targetX < posX;
+            setWrapAnim('');
+            startFrameLoop(WALK_FRAMES, Math.max(58, WALK_FRAME_MS - 8), false);
+            moveLinear(targetX, y, speedPx, () => {
+              if (disposed || isDragging) return;
+              onDone?.();
+            });
+          }
+
+          function playRowKickBadgeAction(rowEl, onDone = null, opts = {}) {
+            if (disposed || isDragging || reducedMotion() || !featureEnabled('mischief') || !rowEl || !rowEl.isConnected) return false;
+            const badge = findRowTrailingBadge(rowEl);
+            if (badge === null || !badge.isConnected) return false;
+            stopMove();
+            clearSeqTimers();
+            const origX = posX;
+            const rowY = posY;
+            const rr = rowEl.getBoundingClientRect();
+            const br = badge.getBoundingClientRect();
+            const standX = Math.max(rr.left + 4, Math.min(rr.right - PET_SIZE - 8, br.left - PET_SIZE * 0.72));
+            const returnAfter = opts.returnAfter !== false;
+            const finish = () => {
+              if (disposed || isDragging) return;
+              if (returnAfter && rowEl.isConnected && Math.abs(origX - posX) > 16) {
+                walkOnRowTo(origX, rowY, GROUND_WALK_SPEED * 1.45, () => onDone?.(true));
+              } else {
+                onDone?.(true);
+              }
+            };
+            walkOnRowTo(standX, rowY, GROUND_WALK_SPEED * 1.45, () => {
+              if (disposed || isDragging || !rowEl.isConnected) {
+                onDone?.(false);
+                return;
+              }
+              const liveBadge = findRowTrailingBadge(rowEl);
+              if (liveBadge === null || !liveBadge.isConnected) {
+                finish();
+                return;
+              }
+              const lbr = liveBadge.getBoundingClientRect();
+              facingLeft = (lbr.left + lbr.width * 0.5) < (posX + PET_SIZE * 0.5);
+              stopFrameLoop();
+              imgEl.src = SPRITES.prop_kick;
+              playRx('pf-prop-kick-anim');
+              applyTransform();
+              afterSeq(140, () => {
+                if (disposed || isDragging || !rowEl.isConnected) return;
+                if (kickTrailingBadge(rowEl)) thumpRow(rowEl);
+              });
+              afterSeq(360, finish);
+            });
+            return true;
+          }
+
+          function playRowStampAction(rowEl, text, tone = 'note', lifeMs = STICKER_LIFE_MS, onDone = null, opts = {}) {
+            if (disposed || isDragging || !featureEnabled('mischief') || !rowEl || !rowEl.isConnected) return false;
+            stopMove();
+            clearSeqTimers();
+            const origX = posX;
+            const rowY = posY;
+            const rr = rowEl.getBoundingClientRect();
+            const tl = opts.titleLedge !== undefined ? opts.titleLedge : findRowTitleLedge(rowEl);
+            const ox = opts.offsetX !== undefined
+              ? opts.offsetX
+              : (tl !== null ? Math.max(24, Math.min(rr.width - 42, (tl.right - rr.left) + 6)) : Math.max(24, rr.width - 78));
+            const oy = opts.offsetY !== undefined ? opts.offsetY : 4;
+            const stampAbsX = rr.left + ox;
+            const standX = opts.skipWalk
+              ? posX
+              : Math.max(rr.left + 4, Math.min(rr.right - PET_SIZE - 10, stampAbsX - PET_SIZE * 0.65));
+            const returnAfter = opts.returnAfter !== false;
+            const finish = (rec = null) => {
+              if (disposed || isDragging) return;
+              if (returnAfter && !opts.skipWalk && rowEl.isConnected && Math.abs(origX - posX) > 16) {
+                walkOnRowTo(origX, rowY, GROUND_WALK_SPEED * 1.45, () => onDone?.(rec));
+              } else {
+                onDone?.(rec);
+              }
+            };
+            const doBat = () => {
+              if (disposed || isDragging || !rowEl.isConnected) {
+                onDone?.(null);
+                return;
+              }
+              facingLeft = stampAbsX < (posX + PET_SIZE * 0.5);
+              stopFrameLoop();
+              imgEl.src = SPRITES.prop_bat;
+              playRx('pf-prop-bat-anim');
+              applyTransform();
+              let createdRec = null;
+              afterSeq(120, () => {
+                if (disposed || isDragging || !rowEl.isConnected) return;
+                createdRec = placeSticker(rowEl, ox, oy, text, tone, lifeMs);
+                if (createdRec !== null) {
+                  thumpRow(rowEl);
+                  spawnParticles(['✨']);
+                  opts.onStamped?.(createdRec);
+                }
+              });
+              afterSeq(320, () => finish(createdRec));
+            };
+            if (opts.skipWalk || reducedMotion()) doBat();
+            else walkOnRowTo(standX, rowY, GROUND_WALK_SPEED * 1.45, doBat);
+            return true;
+          }
+
+          function playLedgeSkewAction(ledge, strong = false, onDone = null) {
+            if (disposed || isDragging || reducedMotion() || !featureEnabled('mischief') || !ledge) return false;
+            if (findSkewTarget(ledge) === null) return false;
+            stopMove();
+            clearSeqTimers();
+            stopFrameLoop();
+            imgEl.src = SPRITES.prop_kick;
+            playRx('pf-prop-kick-anim');
+            applyTransform();
+            afterSeq(140, () => {
+              if (disposed || isDragging) return;
+              stompSkewLedge(ledge, strong);
+            });
+            afterSeq(340, () => onDone?.(true));
+            return true;
+          }
+
+          function performLocalMischief(ledge = activeLedge, rowEl = null, force = false, onDone = null, fromImpact = false) {
             if (disposed || isDragging || reducedMotion() || !featureEnabled('mischief')) return false;
             const now = Date.now();
             if (!force && now - lastMischiefAt < MISCHIEF_COOLDOWN_MS) return false;
             if (!ledge || ledge.kind !== 'sidebar') return false;
             const targetRow = rowEl || findSidebarRowFromEl(ledge.items?.[0]?.node?.parentElement || null, getSidebarMaxRight());
-            const roll = Math.random();
-            let done = false;
-            if (roll < 0.30) {
-              done = stompSkewLedge(ledge, false);
-            } else if (roll < 0.54) {
-              done = biteTextNotch(ledge, targetRow);
-            } else if (roll < 0.78 && targetRow !== null) {
-              done = kickTrailingBadge(targetRow);
+            // 高处砸落瞬间自带落地动作，直接踩歪/啃缺口，不再打断落地帧
+            if (fromImpact) {
+              const impacted = stompSkewLedge(ledge, true) || biteTextNotch(ledge, targetRow);
+              if (impacted) {
+                lastMischiefAt = now;
+                showAmbientBubble(randomOf(MISCHIEF_LINES), 1500, 0.25, 'react');
+              }
+              onDone?.(impacted);
+              return impacted;
             }
-            if (!done && targetRow !== null) {
+            const roll = Math.random();
+            let started = false;
+            const doneCb = (ok) => {
+              if (ok) showAmbientBubble(randomOf(MISCHIEF_LINES), 1500, 0.25, 'react');
+              onDone?.(ok);
+            };
+            if (roll < 0.30) {
+              started = playLedgeSkewAction(ledge, false, doneCb);
+            } else if (roll < 0.54) {
+              if (biteTextNotch(ledge, targetRow)) {
+                playRx('pf-react-jump');
+                started = true;
+                afterSeq(260, () => doneCb(true));
+              }
+            } else if (roll < 0.78 && targetRow !== null) {
+              started = playRowKickBadgeAction(targetRow, doneCb);
+            }
+            if (!started && targetRow !== null) {
               const rr = targetRow.getBoundingClientRect();
               const ox = Math.max(24, Math.min(rr.width - 48, (ledge.right - rr.left) + 6));
-              done = placeSticker(targetRow, ox, 4, randomOf(MISCHIEF_STICKERS), 'note', STICKER_LIFE_MS) !== null;
-              if (done) spawnParticles(['✨']);
+              started = playRowStampAction(targetRow, randomOf(MISCHIEF_STICKERS), 'note', STICKER_LIFE_MS, doneCb, { offsetX: ox, titleLedge: ledge });
             }
-            if (!done) done = stompSkewLedge(ledge, false);
-            if (done) {
-              lastMischiefAt = now;
-              playRx('pf-react-jump');
-              showAmbientBubble(randomOf(MISCHIEF_LINES), 1500, 0.25, 'react');
-            }
-            return done;
+            if (!started) started = playLedgeSkewAction(ledge, false, doneCb);
+            if (started) lastMischiefAt = now;
+            return started;
           }
 
           function onPerchedRunningRowEnter() {
@@ -2146,7 +2653,6 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function detachPerchedRunningRow() {
             if (perchedRunningRowEl !== null) {
-              perchedRunningRowEl.classList.remove('pf-row-watching');
               perchedRunningRowEl.removeEventListener('pointerenter', onPerchedRunningRowEnter);
               perchedRunningRowEl = null;
             }
@@ -2157,7 +2663,6 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             detachPerchedRunningRow();
             if (rowEl && rowEl.isConnected) {
               perchedRunningRowEl = rowEl;
-              rowEl.classList.add('pf-row-watching');
               rowEl.addEventListener('pointerenter', onPerchedRunningRowEnter);
             }
           }
@@ -2207,12 +2712,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               launchFromSendButton();
               return;
             }
-            if (!disposed && !isDragging && mode !== 'sleeping' && surface === 'ground') {
-              window.clearTimeout(bubbleHopTimer);
-              bubbleHopTimer = window.setTimeout(() => {
-                bubbleHopTimer = null;
-                if (!disposed && !isDragging && mode !== 'sleeping') hopOnUserBubbleAndBack();
-              }, 380);
+            if (!disposed && !isDragging && mode !== 'sleeping' && surface === 'ground' && featureEnabled('inputCompanion')) {
+              playSubmitSendFx();
             }
           }
 
@@ -2529,67 +3030,23 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             return true;
           }
 
-          function findRecentUserBubble() {
-            const composer = findVisibleComposer();
-            const cr = composer !== null ? composer.getBoundingClientRect() : null;
-            if (cr === null) return null;
-            const vw = window.innerWidth;
-            const elems = document.querySelectorAll('div, p, span');
-            let best = null;
-            let bestBottom = -1;
-            for (const el of elems) {
-              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui], [data-composer-card], [role="tooltip"]')) continue;
-              if (el.getClientRects().length === 0) continue;
-              const r = el.getBoundingClientRect();
-              if (r.top < 48 || r.bottom > cr.top + 8) continue;
-              if (r.width < 36 || r.width > 460 || r.height < 24 || r.height > 150) continue;
-              if (r.right < vw * 0.58 || r.left < cr.left + 80) continue;
-              const cs = window.getComputedStyle(el);
-              if (isStyleHidden(cs)) continue;
-              const br = parseFloat(cs.borderTopLeftRadius) || 0;
-              const bg = cs.backgroundColor;
-              if (br < 8 || !bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') continue;
-              const txt = (el.textContent || '').trim();
-              if (!txt || txt.length > 260) continue;
-              if (r.bottom > bestBottom) {
-                bestBottom = r.bottom;
-                best = el;
-              }
-            }
-            return best;
-          }
-
-          function hopOnUserBubbleAndBack() {
-            if (disposed || isDragging || isInteracting || reducedMotion()) return false;
-            const bubble = findRecentUserBubble();
-            const composer = findVisibleComposer();
-            if (!bubble || !composer) return false;
-            const br = bubble.getBoundingClientRect();
-            const cr = composer.getBoundingClientRect();
-            const targetLedge = {
-              el: bubble,
-              left: br.left,
-              right: br.right,
-              y: br.top,
-              bottom: br.bottom,
-              kind: 'composer', // 按卡片顶边弹性落脚，不按侧栏文本裁剪
-            };
-            detachSendBtn();
-            perchedToolCardEl = null;
-            hopToLedge(targetLedge, () => {
-              if (disposed || isDragging) return;
-              playRx('pf-react-jump');
-              spawnParticles(['✨', '💙']);
-              afterSeq(680, () => {
-                if (disposed || isDragging) return;
-                const liveCr = composer.isConnected ? composer.getBoundingClientRect() : cr;
-                const backLedge = { el: composer, left: liveCr.left, right: liveCr.right, y: liveCr.top, bottom: liveCr.bottom, kind: 'composer' };
-                hopToLedge(backLedge, () => {
-                  if (wasRunningInSession) { setWorkAction(pickWorkAction(), null, null, 0); scheduleNextWorkIdle(); }
-                  else enterIdleActivity(null, false);
-                }, true);
-              });
-            }, true);
+          // 发送对话时的轻盈目送反馈：抬手小跳（设保护窗防止 beginWorking 瞬间覆盖）
+          function playSubmitSendFx() {
+            if (disposed || isDragging || mode === 'sleeping' || surface !== 'ground') return false;
+            const now = Date.now();
+            if (now - lastSubmitFxAt < 350) return true;
+            lastSubmitFxAt = now;
+            submitFxUntil = now + 620;
+            stopMove();
+            clearSeqTimers();
+            stopBehaviorTimer();
+            stopFrameLoop();
+            imgEl.src = actionEnabled('celebrate') ? SPRITES.celebrate : SPRITES.jump_up;
+            facingLeft = false;
+            showAmbientBubble(randomOf(COMPOSER_SUBMIT_LINES), 1500, 0.35, 'react');
+            playRx('pf-react-jump');
+            applyTransform();
+            spawnParticles(['✨']);
             return true;
           }
 
@@ -2692,12 +3149,15 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             const arrive = () => {
               attachPerchedRunningRow(row);
               thumpRow(row);
-              setWorkAction('inspect', randomOf(TASK_VISIT_LINES), null, 1800, false);
-              if (isSlacking) {
-                const rr = row.getBoundingClientRect();
-                placeSticker(row, Math.min(rr.width - 42, Math.max(24, titleLedge.right - rr.left + 6)), 4, randomOf(STALL_STAMP_STICKERS), 'stall', 18000);
+              const finishArrive = () => {
+                setWorkAction('inspect', randomOf(TASK_VISIT_LINES), null, 1800, false);
+                scheduleNextWorkIdle();
+              };
+              if (isSlacking && featureEnabled('mischief')) {
+                const started = playRowStampAction(row, randomOf(STALL_STAMP_STICKERS), 'stall', 18000, finishArrive, { titleLedge });
+                if (started) return;
               }
-              scheduleNextWorkIdle();
+              finishArrive();
             };
 
             if (dy >= -MAX_JUMP_UP_PX && dy <= MAX_DROP_DOWN_PX && dx <= MAX_HOP_DX_DOWN) {
@@ -2722,9 +3182,129 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           posX = initSpot.x;
           posY = initSpot.y;
 
+          let sleepPhaseCleanup = null;
+          let sleepFadeEl = null;
+          let parachuteEl = null;
+          let parachuteActive = false;
+          let parachuteOpenAt = 0;
+          let parachuteDeployTimer = null;
+          let parachuteStowTimer = null;
+
+          function clearParachute(immediate = true) {
+            if (parachuteDeployTimer !== null) {
+              window.clearTimeout(parachuteDeployTimer);
+              parachuteDeployTimer = null;
+            }
+            if (parachuteStowTimer !== null) {
+              window.clearTimeout(parachuteStowTimer);
+              parachuteStowTimer = null;
+            }
+            orientEl.style.transform = '';
+            orientEl.style.transformOrigin = '';
+            parachuteActive = false;
+            if (parachuteEl === null) return;
+            const el = parachuteEl;
+            if (immediate || reducedMotion()) {
+              el.remove();
+              parachuteEl = null;
+              return;
+            }
+            el.classList.remove('pf-is-gliding');
+            el.classList.add('pf-is-stowing');
+            parachuteStowTimer = window.setTimeout(() => {
+              el.remove();
+              if (parachuteEl === el) parachuteEl = null;
+              parachuteStowTimer = null;
+            }, 260);
+          }
+
+          function deployParachute() {
+            if (disposed || isDragging || reducedMotion() || parachuteActive) return false;
+            if (!SPRITES.prop_parachute_jelly) return false;
+            clearParachute(true);
+            const wrap = document.createElement('div');
+            wrap.className = 'pf-parachute-wrap';
+            wrap.setAttribute('data-pf-ui', 'parachute');
+            const pic = document.createElement('img');
+            pic.src = SPRITES.prop_parachute_jelly;
+            pic.alt = '';
+            pic.draggable = false;
+            wrap.append(pic);
+            orientEl.append(wrap);
+            parachuteEl = wrap;
+            parachuteActive = true;
+            parachuteOpenAt = performance.now();
+            orientEl.style.transformOrigin = '50% -70%';
+            parachuteDeployTimer = window.setTimeout(() => {
+              if (parachuteEl === wrap && parachuteActive) {
+                wrap.classList.add('pf-is-gliding');
+              }
+              parachuteDeployTimer = null;
+            }, 330);
+            spawnParticles(['🪼', '✨']);
+            showAmbientBubble(randomOf(PARACHUTE_LINES), 1400, 0.38, 'react');
+            return true;
+          }
+
+          function updateParachuteSway(ts) {
+            const elapsed = Math.max(0, (ts - parachuteOpenAt) / 1000);
+            const deg = Math.sin(elapsed * 3.4) * 9.5;
+            orientEl.style.transform = `rotate(${deg.toFixed(2)}deg)`;
+            return Math.cos(elapsed * 3.4) * 26;
+          }
+          let sleepFadeTimer = null;
+
+          function clearSleepFade() {
+            if (sleepFadeTimer !== null) {
+              window.clearTimeout(sleepFadeTimer);
+              sleepFadeTimer = null;
+            }
+            if (sleepFadeEl !== null) {
+              sleepFadeEl.remove();
+              sleepFadeEl = null;
+            }
+          }
+
           function clearSeqTimers() {
+            if (sleepPhaseCleanup !== null) {
+              const cleanup = sleepPhaseCleanup;
+              sleepPhaseCleanup = null;
+              cleanup();
+            }
+            clearSleepFade();
             for (const t of seqTimers) window.clearTimeout(t);
             seqTimers = [];
+          }
+
+          function waitWrapAnimEnd(durationMs, fn) {
+            if (sleepPhaseCleanup !== null) {
+              const prev = sleepPhaseCleanup;
+              sleepPhaseCleanup = null;
+              prev();
+            }
+            let finished = false;
+            let fallbackTimer = null;
+            const cleanup = () => {
+              finished = true;
+              wrapEl.removeEventListener('animationend', onEnd);
+              if (fallbackTimer !== null) {
+                window.clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+              }
+            };
+            const done = () => {
+              if (finished) return;
+              cleanup();
+              if (sleepPhaseCleanup === cleanup) sleepPhaseCleanup = null;
+              if (disposed || isDragging || wasRunningInSession) return;
+              fn();
+            };
+            const onEnd = (ev) => {
+              if (ev.target === wrapEl) done();
+            };
+            sleepPhaseCleanup = cleanup;
+            wrapEl.addEventListener('animationend', onEnd);
+            fallbackTimer = window.setTimeout(done, durationMs + 90);
           }
           function afterSeq(ms, fn) {
             const t = window.setTimeout(() => {
@@ -2739,6 +3319,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               window.cancelAnimationFrame(moveRaf);
               moveRaf = null;
             }
+            if (parachuteActive) clearParachute(true);
           }
           function stopFrameLoop() {
             window.clearTimeout(frameTimer);
@@ -2772,8 +3353,11 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
           function showBubble(text, ms = 2200, styleMode = 'normal') {
             if (!text || !featureEnabled('speechBubbles')) return;
+            reportBubbleActive = false;
+            reportBubbleHovering = false;
+            reportBubbleRemainingMs = 0;
             statusText.textContent = text;
-            thoughtEl.classList.remove('pf-is-reacting', 'pf-is-error');
+            thoughtEl.classList.remove('pf-is-reacting', 'pf-is-error', 'pf-is-report');
             if (styleMode === 'react') thoughtEl.classList.add('pf-is-reacting');
             else if (styleMode === 'error') thoughtEl.classList.add('pf-is-error');
             thoughtEl.classList.add('pf-is-shown');
@@ -2783,13 +3367,243 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             updateBubbleSide();
             if (duration > 0) {
               bubbleTimer = window.setTimeout(() => {
-                thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error');
+                thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error', 'pf-is-report');
                 bubbleTimer = null;
               }, duration);
             }
           }
+          function scheduleReportHide(ms) {
+            window.clearTimeout(bubbleTimer);
+            bubbleTimer = null;
+            const duration = Math.max(0, ms);
+            reportBubbleRemainingMs = duration;
+            reportBubbleStartedAt = Date.now();
+            if (reportBubbleHovering || duration <= 0) return;
+            bubbleTimer = window.setTimeout(() => {
+              thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error', 'pf-is-report');
+              bubbleTimer = null;
+              reportBubbleActive = false;
+              reportBubbleHovering = false;
+              reportBubbleRemainingMs = 0;
+            }, duration);
+          }
+          function showReportBubble(text, ms = 6200, keepRemaining = false) {
+            if (!text || !featureEnabled('speechBubbles') || !featureEnabled('sessionReport')) return false;
+            if (keepRemaining && reportBubbleActive && thoughtEl.classList.contains('pf-is-shown')) {
+              statusText.textContent = text;
+              updateBubbleSide();
+              return true;
+            }
+            statusText.textContent = text;
+            thoughtEl.classList.remove('pf-is-reacting', 'pf-is-error');
+            thoughtEl.classList.add('pf-is-report', 'pf-is-shown');
+            reportBubbleActive = true;
+            updateBubbleSide();
+            scheduleReportHide(scaledBubbleMs(ms));
+            return true;
+          }
+          function onReportBubbleEnter() {
+            if (!reportBubbleActive || !thoughtEl.classList.contains('pf-is-shown')) return;
+            if (bubbleTimer !== null) {
+              const elapsed = Date.now() - reportBubbleStartedAt;
+              reportBubbleRemainingMs = Math.max(900, reportBubbleRemainingMs - elapsed);
+              window.clearTimeout(bubbleTimer);
+              bubbleTimer = null;
+            }
+            reportBubbleHovering = true;
+          }
+          function onReportBubbleLeave() {
+            if (!reportBubbleActive || !reportBubbleHovering) return;
+            reportBubbleHovering = false;
+            if (thoughtEl.classList.contains('pf-is-shown')) {
+              scheduleReportHide(Math.max(900, reportBubbleRemainingMs));
+            }
+          }
+          function clearReportRefreshTimers() {
+            for (const id of reportRefreshTimers) window.clearTimeout(id);
+            reportRefreshTimers = [];
+          }
+          function parseTokenCount(numStr, unit) {
+            const raw = Number(String(numStr || '').replace(/,/g, ''));
+            if (!Number.isFinite(raw) || raw < 0) return null;
+            const u = String(unit || '').toUpperCase();
+            const mult = u === 'B' ? 1e9 : (u === 'M' ? 1e6 : (u === 'K' ? 1e3 : 1));
+            return raw * mult;
+          }
+          function formatTokenCount(n) {
+            if (!Number.isFinite(n) || n < 0) return '';
+            if (n >= 1e9) return `${Number((n / 1e9).toFixed(2))}B`;
+            if (n >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`;
+            if (n >= 1e3) {
+              const k = n / 1e3;
+              return `${Number(k >= 100 ? Math.round(k) : k.toFixed(1))}K`;
+            }
+            return `${Math.round(n)}`;
+          }
+          function formatReportDuration(sec) {
+            const s = Math.max(0, Math.round(sec));
+            if (s < 60) return `${s}s`;
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return rem > 0 ? `${m}m${rem}s` : `${m}m`;
+          }
+          function readQuotaSnapshot() {
+            const candidates = document.querySelectorAll('button, [role="button"]');
+            const quotaRe = /(5h|7d|\d+[hmd]|本月|本周|今日)\s*(?:余|left)\s*([\d.]+)\s*%/i;
+            for (const el of candidates) {
+              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui]')) continue;
+              const rect = el.getBoundingClientRect();
+              if (rect.width === 0 || rect.height === 0 || rect.top > 76 || rect.bottom < 0) continue;
+              const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt || txt.length > 52) continue;
+              const m = txt.match(quotaRe);
+              if (!m) continue;
+              const pct = Number(m[2]);
+              if (Number.isFinite(pct)) return { label: m[1], pct };
+            }
+            return null;
+          }
+          function readComposerUsageSnapshot() {
+            const pills = document.querySelectorAll('[data-composer-stat="usage"]');
+            for (const el of pills) {
+              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui]')) continue;
+              if (el.getClientRects().length === 0) continue;
+              const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt) continue;
+              const tokM = txt.match(/([\d.,]+)\s*([KMB])?\s*tok\b/i);
+              const hitM = txt.match(/(?:缓存命中|Cache\s*hit)\s*([\d.]+)\s*%/i);
+              const totalTokens = tokM ? parseTokenCount(tokM[1], tokM[2]) : null;
+              const cacheHitPct = hitM ? Number(hitM[1]) : null;
+              if (totalTokens !== null || (cacheHitPct !== null && Number.isFinite(cacheHitPct))) {
+                return {
+                  totalTokens,
+                  cacheHitPct: cacheHitPct !== null && Number.isFinite(cacheHitPct) ? cacheHitPct : null,
+                };
+              }
+            }
+            return { totalTokens: null, cacheHitPct: null };
+          }
+          function readLastTurnUsageTokens() {
+            const nodes = document.querySelectorAll('button, button span, [class*="turnUsage"] span');
+            const turnRe = /^(?:用量|Usage)\s*([\d.,]+)\s*([KMB])?\s*tok$/i;
+            for (let i = nodes.length - 1; i >= 0; i -= 1) {
+              const el = nodes[i];
+              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui], [data-composer-card]')) continue;
+              if (el.getClientRects().length === 0) continue;
+              const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt || txt.length > 28) continue;
+              const m = txt.match(turnRe);
+              if (m) return parseTokenCount(m[1], m[2]);
+            }
+            return null;
+          }
+          function captureUsageSnapshot() {
+            const usage = readComposerUsageSnapshot();
+            const quota = readQuotaSnapshot();
+            return {
+              totalTokens: usage.totalTokens,
+              cacheHitPct: usage.cacheHitPct,
+              quotaLabel: quota ? quota.label : null,
+              quotaPct: quota ? quota.pct : null,
+              lastTurnTokens: readLastTurnUsageTokens(),
+              capturedAt: Date.now(),
+            };
+          }
+          function buildSessionReportText(startSnap, endSnap, elapsedSec) {
+            if (!endSnap) return null;
+            let deltaTokens = null;
+            if (startSnap && startSnap.totalTokens !== null && endSnap.totalTokens !== null && endSnap.totalTokens >= startSnap.totalTokens) {
+              deltaTokens = endSnap.totalTokens - startSnap.totalTokens;
+            } else if (endSnap.lastTurnTokens !== null && (!startSnap || startSnap.lastTurnTokens !== endSnap.lastTurnTokens)) {
+              deltaTokens = endSnap.lastTurnTokens;
+            }
+            const hasAnyMetric = (
+              deltaTokens !== null ||
+              endSnap.totalTokens !== null ||
+              endSnap.cacheHitPct !== null ||
+              endSnap.quotaPct !== null
+            );
+            if (!hasAnyMetric) return null;
+
+            let deltaQuota = null;
+            if (
+              startSnap &&
+              startSnap.quotaPct !== null &&
+              endSnap.quotaPct !== null &&
+              startSnap.quotaLabel === endSnap.quotaLabel &&
+              startSnap.quotaPct >= endSnap.quotaPct
+            ) {
+              deltaQuota = Number((startSnap.quotaPct - endSnap.quotaPct).toFixed(1));
+            }
+            const tone = endSnap.quotaPct !== null && endSnap.quotaPct < 20
+              ? 'low'
+              : ((deltaTokens !== null && deltaTokens >= 1500000) || elapsedSec >= 90 ? 'heavy' : 'normal');
+
+            const line1Parts = [];
+            if (deltaTokens !== null && deltaTokens > 0) {
+              const tokText = `${formatTokenCount(deltaTokens)} tok`;
+              const totalText = endSnap.totalTokens !== null ? `（共 ${formatTokenCount(endSnap.totalTokens)}）` : '';
+              if (tone === 'heavy') line1Parts.push(`这轮烧掉 ${tokText}${totalText}`);
+              else if (tone === 'low') line1Parts.push(`这轮 ${tokText}${totalText}`);
+              else line1Parts.push(`这轮用了 ${tokText}${totalText}`);
+            } else if (endSnap.totalTokens !== null) {
+              line1Parts.push(`会话累计 ${formatTokenCount(endSnap.totalTokens)} tok`);
+            }
+            if (endSnap.cacheHitPct !== null) {
+              line1Parts.push(`命中 ${Number(endSnap.cacheHitPct.toFixed(0))}%`);
+            }
+            const prefix = tone === 'low' ? '提醒一下，' : (tone === 'heavy' ? '呼…' : '收工啦～');
+            const line1 = line1Parts.length > 0 ? `${prefix}${line1Parts.join('，')}` : '';
+
+            const line2Parts = [];
+            if (endSnap.quotaPct !== null) {
+              const pctText = `${Number(endSnap.quotaPct.toFixed(1))}%`;
+              let spentText = '';
+              if (deltaQuota !== null && deltaQuota > 0) spentText = `（这轮 -${deltaQuota}%）`;
+              else if (deltaQuota === 0 && (deltaTokens === null || deltaTokens > 0)) spentText = '（这轮 <1%）';
+              if (tone === 'low') line2Parts.push(`${endSnap.quotaLabel} 只剩 ${pctText} 啦${spentText}`);
+              else line2Parts.push(`${endSnap.quotaLabel} 还剩 ${pctText}${spentText}`);
+            }
+            if (elapsedSec >= 1) {
+              line2Parts.push(`耗时 ${formatReportDuration(elapsedSec)}`);
+            }
+            const line2 = line2Parts.join(' · ');
+
+            const text = line1 && line2 ? `${line1}\n${line2}` : (line1 || line2);
+            return text ? { text, tone } : null;
+          }
+          function presentSessionReport(startSnap, elapsedSec) {
+            if (!featureEnabled('sessionReport') || !featureEnabled('speechBubbles')) {
+              return { shown: false, tone: null };
+            }
+            clearReportRefreshTimers();
+            const safeElapsed = elapsedSec >= 1
+              ? elapsedSec
+              : (startSnap && startSnap.capturedAt ? Math.round((Date.now() - startSnap.capturedAt) / 1000) : 0);
+            let lastText = '';
+            const first = buildSessionReportText(startSnap, captureUsageSnapshot(), safeElapsed);
+            let shown = false;
+            let tone = first ? first.tone : null;
+            if (first !== null) {
+              shown = showReportBubble(first.text, 6200, false);
+              if (shown) lastText = first.text;
+            }
+            for (const delay of [320, 950]) {
+              const tid = window.setTimeout(() => {
+                reportRefreshTimers = reportRefreshTimers.filter((id) => id !== tid);
+                if (disposed || isDragging || wasRunningInSession) return;
+                if (lastText !== '' && !reportBubbleActive) return;
+                const next = buildSessionReportText(startSnap, captureUsageSnapshot(), safeElapsed);
+                if (next !== null && next.text !== lastText) {
+                  if (showReportBubble(next.text, 6200, lastText !== '')) lastText = next.text;
+                }
+              }, delay);
+              reportRefreshTimers.push(tid);
+            }
+            return { shown, tone };
+          }
           function showAmbientBubble(text, ms = 1900, chance = 0.25, styleMode = 'normal') {
-            if (!text || !featureEnabled('speechBubbles') || !featureEnabled('ambientChatter')) return;
+            if (!text || reportBubbleActive || !featureEnabled('speechBubbles') || !featureEnabled('ambientChatter')) return;
             const now = Date.now();
             if (now - lastAmbientBubbleAt < AMBIENT_BUBBLE_COOLDOWN_MS) return;
             if (Math.random() >= chance) return;
@@ -2799,13 +3613,16 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           function hideBubble() {
             window.clearTimeout(bubbleTimer);
             bubbleTimer = null;
-            thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error');
+            reportBubbleActive = false;
+            reportBubbleHovering = false;
+            reportBubbleRemainingMs = 0;
+            thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error', 'pf-is-report');
           }
           function setWrapAnim(cls = '') {
             wrapEl.className = cls ? `pf-pet-sprite-wrap ${cls}` : 'pf-pet-sprite-wrap';
           }
           function playRx(cls) {
-            wrapEl.classList.remove('pf-react-jump', 'pf-react-shy', 'pf-react-spin', 'pf-react-tail', 'pf-react-err', 'pf-react-wake', 'pf-sleep-settle', 'pf-sleep-nudge', 'pf-pause-nod', 'pf-stretch-wake', 'pf-yawn-anim', 'pf-flop-anim', 'pf-surf-wobble', 'pf-pout-anim', 'pf-jump-crouch', 'pf-jump-land', 'pf-bubble-prep-anim', 'pf-bubble-blow-anim', 'pf-panic-shake', 'pf-doze-nod', 'pf-prop-bat-anim', 'pf-prop-kick-anim', 'pf-umbrella-bob');
+            wrapEl.classList.remove('pf-react-jump', 'pf-react-shy', 'pf-react-spin', 'pf-react-tail', 'pf-react-err', 'pf-react-wake', 'pf-sleep-settle', 'pf-sleep-nudge', 'pf-pause-nod', 'pf-stretch-wake', 'pf-yawn-anim', 'pf-flop-anim', 'pf-surf-wobble', 'pf-pout-anim', 'pf-jump-crouch', 'pf-jump-land', 'pf-bubble-prep-anim', 'pf-bubble-blow-anim', 'pf-panic-shake', 'pf-doze-nod', 'pf-prop-bat-anim', 'pf-prop-kick-anim', 'pf-umbrella-bob', 'pf-hook-swing-sm', 'pf-hook-swing-md', 'pf-hook-swing-lg');
             void wrapEl.offsetWidth;
             wrapEl.classList.add(cls);
           }
@@ -2871,6 +3688,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
 
           function enterIdleActivity(pick = null, sayLine = true) {
+            if (surface === 'hooked') return;
             stopMove();
             clearSeqTimers();
             mode = 'idle';
@@ -2937,7 +3755,19 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             posX = spot.x;
             posY = spot.y;
             hideBubble();
-            setWrapAnim(withSettle && !reducedMotion() ? 'pf-sleep-settle' : '');
+            if (withSettle && !reducedMotion()) {
+              const ghost = document.createElement('img');
+              ghost.className = 'pf-sleep-fadeout';
+              ghost.src = SPRITES.sleepy_yawn;
+              ghost.alt = '';
+              ghost.draggable = false;
+              orientEl.append(ghost);
+              sleepFadeEl = ghost;
+              sleepFadeTimer = window.setTimeout(clearSleepFade, 290);
+              setWrapAnim('pf-sleep-settle');
+            } else {
+              setWrapAnim('');
+            }
             startFrameLoop(SLEEP_FRAMES, SLEEP_FRAME_MS, false);
             applyTransform();
             scheduleNextIdle();
@@ -3080,13 +3910,15 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             const ledgesSnapshot = collectLedges();
             const crSnapshot = getComposerRect();
             const startY = posY;
+            let apexY = posY;
+            let usedParachute = false;
             let vx = Math.max(-THROW_MAX_SPEED, Math.min(THROW_MAX_SPEED, initVx));
             let vy = Math.max(-THROW_MAX_SPEED, Math.min(THROW_MAX_SPEED, initVy));
             let bounces = 0;
             let lastTs = performance.now();
 
             const finishLand = (impactVy) => {
-              const hardFall = impactVy >= THROW_POUT_SPEED || (posY - startY >= 170 && impactVy >= 380);
+              const hardFall = !usedParachute && (impactVy >= THROW_POUT_SPEED || (posY - startY >= 170 && impactVy >= 380));
               if (hardFall && !wasRunningInSession) {
                 enterPout(POUT_DURATION_MS, '摔疼了！');
                 return;
@@ -3104,17 +3936,40 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
               lastTs = ts;
               const prevFootY = posY + PET_SIZE - TEXT_FOOT_OVERLAP;
-              vy = Math.min(980, vy + GRAVITY_PX_S2 * dt);
-              posX += vx * dt;
-              const nextY = posY + vy * dt;
+              const gyNow = getGroundY(posX, crSnapshot, posY);
+              if (posY < apexY) apexY = posY;
+              if (
+                !parachuteActive &&
+                !reducedMotion() &&
+                bounces === 0 &&
+                vy > 110 &&
+                (posY - apexY) >= PARACHUTE_OPEN_AFTER_PX &&
+                (gyNow - apexY) >= PARACHUTE_MIN_DROP_PX &&
+                (gyNow - posY) >= PARACHUTE_OPEN_MIN_CLEAR_PX
+              ) {
+                if (deployParachute()) usedParachute = true;
+              }
+              const lx = leftWallX();
+              const rx = rightWallX();
+              let nextY;
+              if (parachuteActive) {
+                vy += (PARACHUTE_TERMINAL_VY - vy) * Math.min(1, dt * 8.5);
+                vx *= Math.pow(0.08, dt);
+                const driftVx = updateParachuteSway(ts);
+                posX = Math.max(lx, Math.min(rx, posX + (vx + driftVx) * dt));
+                nextY = posY + vy * dt;
+              } else {
+                vy = Math.min(980, vy + GRAVITY_PX_S2 * dt);
+                posX += vx * dt;
+                nextY = posY + vy * dt;
+              }
               const nextFootY = nextY + PET_SIZE - TEXT_FOOT_OVERLAP;
 
               // 撞到左/右墙：45% 直接贴墙抓稳，55% 弹回
-              const lx = leftWallX();
-              const rx = rightWallX();
-              if (posX <= lx + 2 && vx < -60) {
+              if (!parachuteActive && posX <= lx + 2 && vx < -60) {
                 posX = lx;
                 if (Math.random() < 0.45) {
+                  clearParachute(true);
                   surface = 'leftWall';
                   facingLeft = true;
                   mode = 'idle';
@@ -3129,9 +3984,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 }
                 vx = -vx * 0.46;
                 spawnParticles(['💥']);
-              } else if (posX >= rx - 2 && vx > 60) {
+              } else if (!parachuteActive && posX >= rx - 2 && vx > 60) {
                 posX = rx;
                 if (Math.random() < 0.45) {
+                  clearParachute(true);
                   surface = 'rightWall';
                   facingLeft = false;
                   mode = 'idle';
@@ -3164,14 +4020,15 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                       surface = 'ledge';
                       activeLedge = hit;
                       moveRaf = null;
-                      playRx('pf-react-wake');
-                      if (vy >= 340) performLocalMischief(hit, null, true);
+                      if (parachuteActive) clearParachute(false);
+                      playRx(usedParachute ? 'pf-jump-land' : 'pf-react-wake');
+                      if (!usedParachute && vy >= 340) performLocalMischief(hit, null, true, null, true);
                       applyTransform();
                       finishLand(vy);
                       return;
                     }
                     posY = Math.max(4, hit.y - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
-                    if (bounces < 1 && vy >= 280) {
+                    if (!usedParachute && bounces < 1 && vy >= 280) {
                       bounces += 1;
                       vy = -vy * 0.34;
                       vx *= 0.6;
@@ -3182,7 +4039,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                     }
                     surface = 'ground';
                     moveRaf = null;
-                    playRx('pf-react-wake');
+                    if (parachuteActive) clearParachute(false);
+                    playRx(usedParachute ? 'pf-jump-land' : 'pf-react-wake');
                     applyTransform();
                     finishLand(vy);
                     return;
@@ -3194,7 +4052,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               const gy = getGroundY(posX, crSnapshot, posY);
               if (posY >= gy) {
                 posY = gy;
-                if (bounces < 2 && vy >= 260) {
+                if (!usedParachute && bounces < 2 && vy >= 260) {
                   bounces += 1;
                   vy = -vy * 0.36;
                   vx *= 0.58;
@@ -3208,6 +4066,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 }
                 surface = 'ground';
                 moveRaf = null;
+                if (parachuteActive) clearParachute(false);
                 imgEl.src = SPRITES.jump_crouch;
                 playRx('pf-jump-land');
                 applyTransform();
@@ -3215,8 +4074,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 return;
               }
 
-              facingLeft = vx < -30;
-              const wantPose = vy < -20 ? 'jump_up' : 'jump_fall';
+              facingLeft = parachuteActive ? false : vx < -30;
+              const wantPose = parachuteActive ? 'jump_fall' : (vy < -20 ? 'jump_up' : 'jump_fall');
               if (wantPose !== lastAirPose) {
                 lastAirPose = wantPose;
                 imgEl.src = SPRITES[wantPose];
@@ -3240,6 +4099,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             applyTransform();
             // 下落开始时拍摄一次平台快照，避免每帧重扫 DOM 引发卡顿/掉帧
             const fallStartY = posY;
+            let usedParachute = false;
             const ledgesSnapshot = allowLedges ? collectLedges() : [];
             const crSnapshot = getComposerRect();
             let vy = 40;
@@ -3249,33 +4109,53 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
               lastTs = ts;
               const prevFootY = posY + PET_SIZE - TEXT_FOOT_OVERLAP;
-              vy = Math.min(920, vy + GRAVITY_PX_S2 * dt);
-              const nextY = posY + vy * dt;
+              const gyNow = getGroundY(posX, crSnapshot, posY);
+              if (
+                !parachuteActive &&
+                !reducedMotion() &&
+                vy > 120 &&
+                (posY - fallStartY) >= PARACHUTE_OPEN_AFTER_PX &&
+                (gyNow - fallStartY) >= PARACHUTE_MIN_DROP_PX &&
+                (gyNow - posY) >= PARACHUTE_OPEN_MIN_CLEAR_PX
+              ) {
+                if (deployParachute()) usedParachute = true;
+              }
+              let nextY;
+              if (parachuteActive) {
+                vy += (PARACHUTE_TERMINAL_VY - vy) * Math.min(1, dt * 8.5);
+                const driftVx = updateParachuteSway(ts);
+                posX = Math.max(leftWallX(), Math.min(rightWallX(), posX + driftVx * dt));
+                nextY = posY + vy * dt;
+              } else {
+                vy = Math.min(920, vy + GRAVITY_PX_S2 * dt);
+                nextY = posY + vy * dt;
+              }
               const nextFootY = nextY + PET_SIZE - TEXT_FOOT_OVERLAP;
 
               if (allowLedges) {
                 const hit = findLandingLedge(posX, prevFootY, nextFootY, ledgesSnapshot);
                 if (hit !== null) {
                   moveRaf = null;
+                  if (parachuteActive) clearParachute(false);
                   if (hit.kind === 'sidebar') {
                     posY = Math.max(4, hit.y - PET_SIZE + TEXT_FOOT_OVERLAP);
                     surface = 'ledge';
                     activeLedge = hit;
                     imgEl.src = SPRITES.jump_crouch;
                     playRx('pf-jump-land');
-                    if (showDropLine) {
+                    if (showDropLine && !usedParachute) {
                       showAmbientBubble(randomOf(PLATFORM_LAND_LINES), 1500, 0.35, 'react');
                     }
-                    // 从高处砸落到侧栏文字上：直接踩歪/留脚印/踢徽章
-                    if (posY - fallStartY >= 52 && !reducedMotion()) {
-                      performLocalMischief(hit, null, true);
+                    // 从高处砸落到侧栏文字上（未开伞时才踩歪/啃缺口）
+                    if (!usedParachute && posY - fallStartY >= 52 && !reducedMotion()) {
+                      performLocalMischief(hit, null, true, null, true);
                     }
                   } else {
                     posY = Math.max(4, hit.y - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
                     surface = 'ground';
                     imgEl.src = SPRITES.jump_crouch;
                     playRx('pf-jump-land');
-                    if (showDropLine) {
+                    if (showDropLine && !usedParachute) {
                       showAmbientBubble(randomOf(DROP_LINES), 1500, 0.35, 'react');
                     }
                   }
@@ -3291,9 +4171,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 posY = gy;
                 surface = 'ground';
                 moveRaf = null;
+                if (parachuteActive) clearParachute(false);
                 imgEl.src = SPRITES.jump_crouch;
                 playRx('pf-jump-land');
-                if (showDropLine) {
+                if (showDropLine && !usedParachute) {
                   showAmbientBubble(randomOf(DROP_LINES), 1500, 0.35, 'react');
                 }
                 applyTransform();
@@ -3427,7 +4308,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             ));
             if (candidates.length === 0) return false;
             hopToLedge(randomOf(candidates), () => {
-              if (Math.random() < 0.65) performLocalMischief(activeLedge, null, true);
+              if (Math.random() < 0.65 && performLocalMischief(activeLedge, null, true, () => enterIdleActivity(null, false))) return;
               enterIdleActivity(null, false);
             });
             return true;
@@ -3449,7 +4330,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 target.y = live.y;
                 target.bottom = live.bottom;
                 hopToLedge(target, () => {
-                  performLocalMischief(target, null, true);
+                  if (performLocalMischief(target, null, true, () => enterIdleActivity(null, false))) return;
                   enterIdleActivity(null, false);
                 });
               } else {
@@ -3544,13 +4425,13 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               startFrameLoop(['sleepy_yawn'], 900, false);
               showAmbientBubble(randomOf(SLEEP_YAWN_LINES), 1500, 0.30, 'normal');
               applyTransform();
-              afterSeq(1180, () => {
+              waitWrapAnimEnd(1050, () => {
                 if (wasRunningInSession) return;
                 mode = 'flopping';
                 hideBubble();
+                // 同图保持 sleepy_yawn，仅切换动画类名以无缝接续末帧姿态，避免重复换帧
                 setWrapAnim('pf-flop-anim');
-                startFrameLoop(['sleepy_yawn'], 900, false);
-                afterSeq(400, () => {
+                waitWrapAnimEnd(360, () => {
                   if (wasRunningInSession) return;
                   enterSleep(true);
                   spawnParticles(['💤', '✨']);
@@ -3857,18 +4738,47 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
 
           // ── 小鱼干 / 深海海星物理道具（可自己滚出追踢，也可鼠标甩飞让鲸娘追）──
-          function getToyFloorY(x, cr = getComposerRect(), fromY = 0) {
-            const floorY = Math.max(4, window.innerHeight - TOY_SIZE - 1);
+          function getToyTier(x, y, cr = getComposerRect()) {
             if (cr !== null) {
               const cx = x + TOY_SIZE * 0.5;
               if (cx >= cr.left - 8 && cx <= cr.right + 8) {
                 const topY = Math.max(4, cr.top - TOY_SIZE + 3);
                 const insideY = Math.max(4, Math.min(window.innerHeight - TOY_SIZE - 1, cr.bottom - TOY_SIZE + 1));
-                if (fromY <= topY + 10) return topY;
-                if (fromY <= insideY + 8) return insideY;
+                if (y <= topY + 10) return 'composerTop';
+                if (y <= insideY + 8) return 'composerInside';
               }
             }
+            return 'floor';
+          }
+
+          function getToyFloorY(x, cr = getComposerRect(), fromY = 0) {
+            const floorY = Math.max(4, window.innerHeight - TOY_SIZE - 1);
+            const tier = getToyTier(x, fromY, cr);
+            if (tier === 'composerTop') return Math.max(4, cr.top - TOY_SIZE + 3);
+            if (tier === 'composerInside') return Math.max(4, Math.min(floorY, cr.bottom - TOY_SIZE + 1));
             return floorY;
+          }
+
+          function getPetTierY(tier, cr = getComposerRect()) {
+            if (tier === 'composerTop') return getComposerTopY(cr);
+            if (tier === 'composerInside') return getComposerInsideY(cr);
+            return getFloorY();
+          }
+
+          function getToyStrikeDestX(toy, cr, targetTier, approachSide = null) {
+            const toyCx = toy.x + TOY_SIZE * 0.5;
+            const side = approachSide !== null
+              ? approachSide
+              : (posX + PET_SIZE * 0.5 <= toyCx ? -1 : 1);
+            const offset = Math.round(PET_SIZE * 0.25 + 6);
+            let x = toyCx + side * offset - PET_SIZE * 0.5;
+            // 目标在输入框顶沿或内部底栏时，夹紧宠物中心到可站立区间，避免跳到边缘外侧掉层
+            if (cr !== null && targetTier !== 'floor') {
+              const minStandX = cr.left - 14 - PET_SIZE * 0.5;
+              const maxStandX = cr.right + 14 - PET_SIZE * 0.5;
+              x = Math.max(minStandX, Math.min(maxStandX, x));
+            }
+            return Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, x));
           }
 
           function stopToyRaf() {
@@ -3945,31 +4855,55 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             else toyRaf = null;
           }
 
-          function chaseAndPlayToy(toy) {
-            if (disposed || !toy || !toys.includes(toy) || isDragging || isInteracting || wasRunningInSession || mode === 'sleeping' || panicActive || dozeActive || reducedMotion()) return false;
+          function chaseAndPlayToy(toy, retryLeft = 2) {
+            if (disposed || !toy || !toys.includes(toy) || toy.dragging || isDragging || isInteracting || wasRunningInSession || mode === 'sleeping' || panicActive || dozeActive || reducedMotion()) return false;
             if (surface !== 'ground') {
               if (Math.abs(toy.x - posX) <= 180) {
-                dropToGround(() => chaseAndPlayToy(toy), false, false);
+                dropToGround(() => {
+                  if (!chaseAndPlayToy(toy, retryLeft) && !disposed && !isDragging && !wasRunningInSession && !panicActive && !dozeActive) {
+                    enterIdleActivity(null, false);
+                  }
+                }, false, false);
                 return true;
               }
               return false;
             }
             toyChasing = toy;
-            const cr = getComposerRect();
-            const toyTierY = getGroundY(toy.x, cr, toy.y - 4);
-            const destX = Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, toy.x - (posX < toy.x ? 18 : -6)));
+            let walkHopsLeft = 6;
+
+            const abortChase = () => {
+              if (toyChasing === toy) toyChasing = null;
+              if (!disposed && !isDragging && !wasRunningInSession && !panicActive && !dozeActive && mode !== 'sleeping') {
+                enterIdleActivity(null, false);
+              }
+            };
 
             const strikeToy = () => {
-              if (disposed || !toys.includes(toy) || isDragging || wasRunningInSession || panicActive || dozeActive) return;
-              const distNow = Math.hypot((toy.x + TOY_SIZE * 0.5) - (posX + PET_SIZE * 0.5), (toy.y + TOY_SIZE * 0.5) - (posY + PET_SIZE * 0.65));
-              if (distNow > 52) {
-                if (toyHitsLeft > 0) chaseAndPlayToy(toy);
+              if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+              if (!toys.includes(toy) || toy.dragging) {
+                abortChase();
+                return;
+              }
+              const toyCx = toy.x + TOY_SIZE * 0.5;
+              const toyCy = toy.y + TOY_SIZE * 0.5;
+              const petCx = posX + PET_SIZE * 0.5;
+              const petFootY = posY + PET_SIZE - SLEEP_OVERLAP_BOTTOM - TOY_SIZE * 0.5;
+              const distNow = Math.hypot(toyCx - petCx, toyCy - petFootY);
+              const hitRange = Math.max(52, PET_SIZE * 0.65 + 24);
+              if (distNow > hitRange) {
+                if (toyHitsLeft > 0 && retryLeft > 0) {
+                  afterSeq(120, () => {
+                    if (!chaseAndPlayToy(toy, retryLeft - 1)) abortChase();
+                  });
+                } else {
+                  abortChase();
+                }
                 return;
               }
               stopMove();
               clearSeqTimers();
               mode = 'idle';
-              const dir = toy.x >= posX ? 1 : -1;
+              const dir = toyCx >= petCx ? 1 : -1;
               facingLeft = dir < 0;
               const doKick = Math.random() < 0.45;
               stopFrameLoop();
@@ -3997,7 +4931,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               afterSeq(doKick ? 560 : 480, () => {
                 if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
                 if (toyHitsLeft > 0 && toys.includes(toy) && !toy.dragging) {
-                  chaseAndPlayToy(toy);
+                  if (!chaseAndPlayToy(toy)) abortChase();
                 } else {
                   toyChasing = null;
                   enterIdleActivity(null, false);
@@ -4006,14 +4940,24 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             };
 
             const walkAndStrike = () => {
-              if (disposed || !toys.includes(toy) || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+              if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+              if (!toys.includes(toy) || toy.dragging) {
+                abortChase();
+                return;
+              }
               const crNow = getComposerRect();
-              const liveDestX = Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, toy.x - (posX < toy.x ? 18 : -6)));
-              // 以道具自身的 Y 坐标计算其所在实体层，避免跨层时误判为同层空跑
-              const liveTierY = getGroundY(toy.x, crNow, toy.y - 4);
+              const liveTier = getToyTier(toy.x, toy.y, crNow);
+              const liveTierY = getPetTierY(liveTier, crNow);
+              const approachSide = posX + PET_SIZE * 0.5 <= toy.x + TOY_SIZE * 0.5 ? -1 : 1;
+              const liveDestX = getToyStrikeDestX(toy, crNow, liveTier, approachSide);
               const myTierNow = getGroundTier(posX, posY, crNow);
-              const myTierYNow = myTierNow === 'composerTop' ? getComposerTopY(crNow) : (myTierNow === 'composerInside' ? getComposerInsideY(crNow) : getFloorY());
+              const myTierYNow = getPetTierY(myTierNow, crNow);
               if (Math.abs(liveTierY - posY) > 18) {
+                if (walkHopsLeft <= 0) {
+                  abortChase();
+                  return;
+                }
+                walkHopsLeft -= 1;
                 if (Math.abs(liveDestX - posX) <= 110) {
                   jumpToPoint(liveDestX, liveTierY, () => {
                     surface = 'ground';
@@ -4026,7 +4970,20 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                   setWrapAnim('');
                   startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
                   moveLinear(midX, myTierYNow, GROUND_WALK_SPEED * 1.15, () => {
-                    const destTierY = getGroundY(midX, getComposerRect(), liveTierY);
+                    if (disposed || isDragging || wasRunningInSession || panicActive || dozeActive) return;
+                    if (!toys.includes(toy) || toy.dragging) {
+                      abortChase();
+                      return;
+                    }
+                    const crAfter = getComposerRect();
+                    const toyTierAfter = getToyTier(toy.x, toy.y, crAfter);
+                    const midCx = midX + PET_SIZE * 0.5;
+                    const canStandOnComposer = crAfter !== null && midCx >= crAfter.left - 18 && midCx <= crAfter.right + 18;
+                    if (toyTierAfter !== 'floor' && !canStandOnComposer) {
+                      afterSeq(16, walkAndStrike);
+                      return;
+                    }
+                    const destTierY = getPetTierY(toyTierAfter, crAfter);
                     jumpToPoint(midX, destTierY, () => {
                       surface = 'ground';
                       walkAndStrike();
@@ -4040,11 +4997,17 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               setWrapAnim('');
               startFrameLoop(WALK_FRAMES, WALK_FRAME_MS - 10, false);
               moveLinear(liveDestX, liveTierY, GROUND_WALK_SPEED * 1.18, strikeToy, () => {
-                const tx = Math.max(8, Math.min(window.innerWidth - PET_SIZE - 8, toy.x - (posX < toy.x ? 18 : -6)));
+                const crTick = getComposerRect();
+                const tickTier = getToyTier(toy.x, toy.y, crTick);
+                const tx = getToyStrikeDestX(toy, crTick, tickTier, approachSide);
                 return { x: tx, y: liveTierY };
               });
             };
 
+            const cr = getComposerRect();
+            const toyTier = getToyTier(toy.x, toy.y, cr);
+            const toyTierY = getPetTierY(toyTier, cr);
+            const destX = getToyStrikeDestX(toy, cr, toyTier);
             if (Math.abs(toyTierY - posY) > 18 && Math.abs(destX - posX) <= 110) {
               jumpToPoint(destX, toyTierY, () => {
                 surface = 'ground';
@@ -4179,10 +5142,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             toySpawnTimer = window.setTimeout(() => {
               toySpawnTimer = null;
               if (disposed || !featureEnabled('toys')) return;
-              if (!wasRunningInSession && mode !== 'sleeping' && !isDragging && !panicActive && !dozeActive && toys.length === 0 && !firstToyDone) {
+              if (surface !== 'hooked' && !wasRunningInSession && mode !== 'sleeping' && !isDragging && !panicActive && !dozeActive && toys.length === 0 && !firstToyDone) {
                 firstToyDone = true;
                 spawnToyProp();
-              } else if (!wasRunningInSession && mode !== 'sleeping' && !isDragging && !panicActive && !dozeActive && toys.length === 0 && Math.random() < 0.65) {
+              } else if (surface !== 'hooked' && !wasRunningInSession && mode !== 'sleeping' && !isDragging && !panicActive && !dozeActive && toys.length === 0 && Math.random() < 0.65) {
                 spawnToyProp();
               }
               scheduleNextToySpawn(false);
@@ -4203,7 +5166,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
 
           function triggerBackspacePanic() {
-            if (disposed || isDragging || mode === 'sleeping' || !featureEnabled('inputCompanion')) return;
+            if (disposed || isDragging || mode === 'sleeping' || surface === 'hooked' || !featureEnabled('inputCompanion')) return;
             // 若非地面空闲，仅飘轻量 ❓ / ↩️ 不打断爬墙或工作
             if (wasRunningInSession || surface !== 'ground') {
               spawnParticles([Math.random() < 0.5 ? '❓' : '↩️']);
@@ -4301,7 +5264,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function scheduleInputDoze(targetEl) {
             window.clearTimeout(inputDozeTimer);
-            if (disposed || wasRunningInSession || mode === 'sleeping' || !featureEnabled('inputCompanion')) return;
+            if (disposed || wasRunningInSession || mode === 'sleeping' || surface === 'hooked' || !featureEnabled('inputCompanion')) return;
             if (!composerHasText(targetEl)) return;
             inputDozeTimer = window.setTimeout(() => {
               inputDozeTimer = null;
@@ -4404,6 +5367,10 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             weatherNextTimer = window.setTimeout(() => {
               weatherNextTimer = null;
               if (disposed || !featureEnabled('weather')) return;
+              if (surface === 'hooked') {
+                scheduleNextWeather(false);
+                return;
+              }
               if (initial && !firstWeatherDone) {
                 firstWeatherDone = true;
                 if (Math.random() < 0.72) {
@@ -4506,92 +5473,123 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             moveLinear(tx, ty, GROUND_WALK_SPEED, () => enterIdleActivity(), () => ({ x: tx, y: ty }));
           }
 
-          // 会话结束后的多样化收工行为（不再每次都立刻去睡觉！并给刚完成的任务标题盖章/踹歪）
-          function handleSessionWrapUp(isLongTask, finishedRow = null) {
+          // 会话结束后的多样化收工行为（仅在当前行上可见拍章/踢歪，绝不隔空触发）
+          function handleSessionWrapUp(isLongTask, finishedRow = null, startSnap = null, elapsedSec = 0) {
+            if (surface === 'hooked') {
+              playRx('pf-hook-swing-sm');
+              spawnParticles(['✓', '✨']);
+              presentSessionReport(startSnap, elapsedSec);
+              return;
+            }
+            const wasOnFinishedRow = finishedRow !== null && finishedRow.isConnected && perchedRunningRowEl === finishedRow && surface === 'ledge';
             stopMove();
             clearSeqTimers();
             stopBehaviorTimer();
-            detachPerchedRunningRow();
             isSlacking = false;
 
-            // 给本会话刚执行完的任务标题盖验收章（B 档顺手踢时间戳或踹歪一下）
-            if (featureEnabled('mischief') && finishedRow && finishedRow.isConnected) {
-              const titleLedge = findRowTitleLedge(finishedRow);
-              const rr = finishedRow.getBoundingClientRect();
-              const ox = titleLedge !== null
-                ? Math.max(24, Math.min(rr.width - 42, (titleLedge.right - rr.left) + 6))
-                : Math.max(24, rr.width - 78);
-              const stamp = isLongTask ? '🏆' : randomOf(DONE_STAMP_STICKERS);
-              placeSticker(finishedRow, ox, 4, stamp, 'done', STICKER_LIFE_MS);
-              thumpRow(finishedRow);
-              if (!reducedMotion() && Math.random() < 0.58) {
-                if (Math.random() < 0.55) kickTrailingBadge(finishedRow);
-                else if (titleLedge !== null) stompSkewLedge(titleLedge, isLongTask);
+            const continueWrapUp = () => {
+              detachPerchedRunningRow();
+              const report = presentSessionReport(startSnap, elapsedSec);
+              const silentLine = report.shown;
+              if (!featureEnabled('autoRoam')) {
+                enterIdleActivity(report.tone === 'low' ? 'pout' : 'coffee', false);
+                return;
               }
-            }
+              const slot = currentTimeSlot();
+              const sleepChance = slot === 'night' ? 0.32 : 0.10;
+              const roll = Math.random();
 
-            if (!featureEnabled('autoRoam')) {
-              enterIdleActivity('coffee', false);
-              return;
-            }
+              if (report.tone === 'low') {
+                mode = 'idle';
+                currentAction = actionEnabled('pout') ? 'pout' : 'coffee';
+                setWrapAnim(currentAction === 'pout' ? 'pf-pout-anim' : 'pf-gentle-float');
+                startFrameLoop([currentAction], 900, false);
+                if (!silentLine) showAmbientBubble(randomOf(WRAP_UP_COFFEE_LINES), 2000, 0.35, 'normal');
+                applyTransform();
+                scheduleNextIdle();
+                return;
+              }
 
-            const slot = currentTimeSlot();
-            const sleepChance = slot === 'night' ? 0.32 : 0.10;
-            const roll = Math.random();
+              if (report.tone === 'heavy' && actionEnabled('coffee')) {
+                mode = 'idle';
+                currentAction = 'coffee';
+                setWrapAnim('pf-gentle-float');
+                startFrameLoop(['coffee'], 900, false);
+                if (!silentLine) showAmbientBubble(randomOf(WRAP_UP_COFFEE_LINES), 2000, 0.35, 'normal');
+                applyTransform();
+                scheduleNextIdle();
+                return;
+              }
 
-            if (isLongTask) {
+              if (isLongTask) {
+                if (!actionEnabled('celebrate')) {
+                  enterIdleActivity(null, !silentLine);
+                  return;
+                }
+                setWorkAction('celebrate', silentLine ? null : randomOf(WRAP_UP_LONG_LINES), null, silentLine ? 0 : 2000, !silentLine);
+                mode = 'idle';
+                playRx('pf-react-jump');
+                spawnParticles(['✨', '🎉']);
+                afterSeq(2100, () => {
+                  if (wasRunningInSession) return;
+                  if (roll < sleepChance) startGoToSleep();
+                  else if (roll < sleepChance + 0.42) startRoamClimb();
+                  else enterIdleActivity('coffee', !reportBubbleActive);
+                });
+                return;
+              }
+
+              if (roll < sleepChance) {
+                startGoToSleep();
+                return;
+              }
+              if (roll < sleepChance + 0.34) {
+                // 端咖啡摸鱼休息一会儿
+                if (!actionEnabled('coffee')) {
+                  enterIdleActivity(null, !silentLine);
+                  return;
+                }
+                mode = 'idle';
+                currentAction = 'coffee';
+                setWrapAnim('pf-gentle-float');
+                startFrameLoop(['coffee'], 900, false);
+                if (!silentLine) showAmbientBubble(randomOf(WRAP_UP_COFFEE_LINES), 2000, 0.35, 'normal');
+                applyTransform();
+                scheduleNextIdle();
+                return;
+              }
               if (!actionEnabled('celebrate')) {
-                enterIdleActivity(null, true);
+                enterIdleActivity(null, !silentLine);
                 return;
               }
-              setWorkAction('celebrate', randomOf(WRAP_UP_LONG_LINES), null, 2000, true);
+              // 得意收工后逛街或爬墙
               mode = 'idle';
-              playRx('pf-react-jump');
-              spawnParticles(['✨', '🎉']);
-              afterSeq(2100, () => {
-                if (wasRunningInSession) return;
-                if (roll < sleepChance) startGoToSleep();
-                else if (roll < sleepChance + 0.42) startRoamClimb();
-                else enterIdleActivity('coffee', true);
-              });
-              return;
-            }
-
-            if (roll < sleepChance) {
-              startGoToSleep();
-              return;
-            }
-            if (roll < sleepChance + 0.34) {
-              // 端咖啡摸鱼休息一会儿
-              if (!actionEnabled('coffee')) {
-                enterIdleActivity(null, true);
-                return;
-              }
-              mode = 'idle';
-              currentAction = 'coffee';
+              currentAction = 'celebrate';
               setWrapAnim('pf-gentle-float');
-              startFrameLoop(['coffee'], 900, false);
-              showAmbientBubble(randomOf(WRAP_UP_COFFEE_LINES), 2000, 0.35, 'normal');
+              startFrameLoop(['celebrate'], 900, false);
+              if (!silentLine) showAmbientBubble(randomOf(WRAP_UP_DONE_LINES), 1800, 0.35, 'react');
               applyTransform();
-              scheduleNextIdle();
-              return;
+              afterSeq(1600, () => {
+                if (wasRunningInSession) return;
+                if (Math.random() < 0.55) startRoamClimb();
+                else startGroundStroll();
+              });
+            };
+
+            // 仅当鲸娘就在刚完成的任务行上时，当场播可见拍章（并可选再播踢/歪动作）；不在该行则绝不隔空盖章
+            if (wasOnFinishedRow && featureEnabled('mischief')) {
+              const titleLedge = findRowTitleLedge(finishedRow);
+              const stamp = isLongTask ? '🏆' : randomOf(DONE_STAMP_STICKERS);
+              const afterStamp = () => {
+                if (!reducedMotion() && finishedRow.isConnected && Math.random() < 0.58) {
+                  if (Math.random() < 0.55 && playRowKickBadgeAction(finishedRow, continueWrapUp, { returnAfter: false })) return;
+                  if (titleLedge !== null && playLedgeSkewAction(titleLedge, isLongTask, continueWrapUp)) return;
+                }
+                continueWrapUp();
+              };
+              if (playRowStampAction(finishedRow, stamp, 'done', STICKER_LIFE_MS, afterStamp, { titleLedge, returnAfter: false })) return;
             }
-            if (!actionEnabled('celebrate')) {
-              enterIdleActivity(null, true);
-              return;
-            }
-            // 得意收工后逛街或爬墙
-            mode = 'idle';
-            currentAction = 'celebrate';
-            setWrapAnim('pf-gentle-float');
-            startFrameLoop(['celebrate'], 900, false);
-            showAmbientBubble(randomOf(WRAP_UP_DONE_LINES), 1800, 0.35, 'react');
-            applyTransform();
-            afterSeq(1600, () => {
-              if (wasRunningInSession) return;
-              if (Math.random() < 0.55) startRoamClimb();
-              else startGroundStroll();
-            });
+            continueWrapUp();
           }
 
           function wakeFromSleepAndRoam() {
@@ -4664,8 +5662,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             if (activeScript === 'sidebar') {
               if (surface === 'ledge') {
                 const r = Math.random();
-                if (r < 0.48 && performLocalMischief(activeLedge, null, false)) {
-                  enterIdleActivity(null, false);
+                if (r < 0.48 && performLocalMischief(activeLedge, null, false, () => enterIdleActivity(null, false))) {
                   return;
                 }
                 if (scriptStepsLeft > 0) startPlatformHop();
@@ -4741,7 +5738,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function scheduleNextIdle() {
             stopBehaviorTimer();
-            if (disposed || isDragging || isInteracting || wasRunningInSession || reducedMotion() || !featureEnabled('autoRoam')) return;
+            if (disposed || isDragging || isInteracting || wasRunningInSession || surface === 'hooked' || reducedMotion() || !featureEnabled('autoRoam')) return;
             const wait = mode === 'sleeping'
               ? randRange(SLEEP_STIR_MIN_MS, SLEEP_STIR_MAX_MS)
               : randRange(IDLE_THINK_MIN_MS, IDLE_THINK_MAX_MS);
@@ -4759,7 +5756,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function scheduleNextWorkIdle() {
             stopBehaviorTimer();
-            if (disposed || isDragging || isInteracting || !wasRunningInSession || !featureEnabled('autoRoam')) return;
+            if (disposed || isDragging || isInteracting || !wasRunningInSession || surface === 'hooked' || !featureEnabled('autoRoam')) return;
             behaviorTimer = window.setTimeout(() => {
               behaviorTimer = null;
               if (disposed || isDragging || isInteracting || !wasRunningInSession || !featureEnabled('autoRoam')) return;
@@ -4773,16 +5770,18 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                   if (tryVisitRunningTask()) return;
                 }
                 if (featureEnabled('mischief')) {
-                  thumpRow(perchedRunningRowEl);
-                  const rr = perchedRunningRowEl.getBoundingClientRect();
-                  const tl = findRowTitleLedge(perchedRunningRowEl);
-                  const ox = tl ? Math.max(24, Math.min(rr.width - 42, tl.right - rr.left + 6)) : 90;
+                  const resumeRowWork = () => {
+                    if (wasRunningInSession && !isDragging && !isInteracting) {
+                      setWorkAction(pickWorkAction(currentAction), null, null, 0);
+                      scheduleNextWorkIdle();
+                    }
+                  };
                   if (isSlacking && Math.random() < 0.65) {
-                    placeSticker(perchedRunningRowEl, ox, 4, randomOf(STALL_STAMP_STICKERS), 'stall', 18000);
-                  } else if (Math.random() < 0.45) {
-                    kickTrailingBadge(perchedRunningRowEl);
+                    if (playRowStampAction(perchedRunningRowEl, randomOf(STALL_STAMP_STICKERS), 'stall', 18000, resumeRowWork)) return;
+                  } else if (Math.random() < 0.45 && findRowTrailingBadge(perchedRunningRowEl) !== null) {
+                    if (playRowKickBadgeAction(perchedRunningRowEl, resumeRowWork)) return;
                   } else if (Math.random() < 0.28) {
-                    placeSticker(perchedRunningRowEl, ox, 4, randomOf(MISCHIEF_STICKERS), 'note', STICKER_LIFE_MS);
+                    if (playRowStampAction(perchedRunningRowEl, randomOf(MISCHIEF_STICKERS), 'note', STICKER_LIFE_MS, resumeRowWork)) return;
                   }
                 }
               } else if (pinnedRunningRowEl !== null && tryVisitRunningTask()) {
@@ -4844,6 +5843,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function onClickFigure(event) {
             if (movedDuringDrag || Date.now() < suppressClickUntil) return;
+            if (surface === 'hooked') {
+              playRx('pf-hook-swing-md');
+              showBubble(randomOf(HOOK_POKE_LINES), 1500, 'react');
+              scheduleHookMood();
+              return;
+            }
             if (!featureEnabled('clickReact') && !featureEnabled('turbo')) return;
             if (featureEnabled('clickReact')) {
               stopBackspacePanic(false);
@@ -4978,6 +5983,11 @@ body[data-ds-dark-theme] .pf-weather-bubble {
 
           function onDblClickFigure(event) {
             event.stopPropagation();
+            if (surface === 'hooked') {
+              recentClicks = [];
+              unhookAndDrop();
+              return;
+            }
             if (!featureEnabled('turbo')) return;
             recentClicks = [];
             if (mischiefStates.size > 0 || stickers.length > 0) restoreAllMischief(true);
@@ -5029,6 +6039,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             if (!movedDuringDrag && Math.hypot(dx, dy) > 6) {
               movedDuringDrag = true;
               isInteracting = true;
+              clearHookTimers();
               stopBackspacePanic(false);
               stopInputDoze(false);
               stopMove();
@@ -5041,6 +6052,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               perchedToolCardEl = null;
               detachSendBtn();
               detachPerchedRunningRow();
+              setHookState(true, false, false);
               petEl.classList.add('pf-is-dragging');
               hideBubble();
               setWrapAnim('');
@@ -5060,6 +6072,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               while (dragSamples.length > 6 || (dragSamples.length > 2 && nowPerf - dragSamples[0].t > 120)) {
                 dragSamples.shift();
               }
+              const hookAnchor = updateHookPosition();
+              const nearHook = Math.hypot((posX + PET_SIZE * 0.5) - hookAnchor.x, (posY + 4) - hookAnchor.y) < HOOK_SNAP_PX;
+              setHookState(true, nearHook, false);
               applyTransform();
             }
           }
@@ -5075,6 +6090,13 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             movedDuringDrag = false;
             // 阻止拖拽松手后紧随而来的合成 click 打断掉落/贴墙动作
             suppressClickUntil = Date.now() + 260;
+
+            const hookAnchor = getHookAnchor();
+            if (Math.hypot((posX + PET_SIZE * 0.5) - hookAnchor.x, (posY + 4) - hookAnchor.y) < HOOK_SNAP_PX) {
+              hangOnHook();
+              return;
+            }
+            setHookState(false, false, false);
 
             const lx = leftWallX();
             const rx = rightWallX();
@@ -5196,7 +6218,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             return el.closest('[contenteditable="true"], [contenteditable=""], textarea, input[type="text"], [data-composer-input]') !== null;
           }
           function onComposerInput(event) {
-            if (!featureEnabled('inputCompanion') || !isComposerTarget(event.target)) return;
+            if (!featureEnabled('inputCompanion') || surface === 'hooked' || !isComposerTarget(event.target)) return;
+            lastComposerInputAt = Date.now();
             stopInputDoze(dozeActive);
             if (!isInteracting && !isDragging && mode !== 'sleeping' && mode !== 'falling' && !panicActive && surface === 'ground') {
               isComposerTyping = true;
@@ -5228,7 +6251,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             scheduleInputDoze(event.target);
           }
           function onComposerKeyDown(event) {
-            if (!featureEnabled('inputCompanion') || !isComposerTarget(event.target)) return;
+            if (!featureEnabled('inputCompanion') || surface === 'hooked' || !isComposerTarget(event.target)) return;
             // 狂删字抱头围观：只检测按键节奏，不读取文本内容
             if ((event.key === 'Backspace' || event.key === 'Delete') && !event.isComposing) {
               const nowBs = Date.now();
@@ -5251,17 +6274,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             stopBackspacePanic(false);
             stopInputDoze(false);
             window.clearTimeout(inputIdleTimer);
-            // M7: 坐在发送按钮上时被「火箭发射」弹飞！否则 M3 跳上新发出的用户消息气泡再蹦回
+            // 坐在发送按钮上时被「火箭发射」弹飞；其余情况原地轻跳
             if (sittingOnSendBtn && launchFromSendButton()) return;
-            if (mode === 'sleeping' || surface !== 'ground') return;
-            showAmbientBubble(randomOf(COMPOSER_SUBMIT_LINES), 1500, 0.35, 'react');
-            playRx('pf-react-jump');
-            spawnParticles(['🚀', '✨']);
-            window.clearTimeout(bubbleHopTimer);
-            bubbleHopTimer = window.setTimeout(() => {
-              bubbleHopTimer = null;
-              if (!disposed && !isDragging && mode !== 'sleeping') hopOnUserBubbleAndBack();
-            }, 380);
+            playSubmitSendFx();
           }
           function onKeyDown(event) {
             if (!featureEnabled('clickReact') && !featureEnabled('turbo')) return;
@@ -5271,9 +6286,46 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             }
           }
 
+          function normalizeStepSig(sig) {
+            return String(sig || '')
+              .replace(/持续了\s*\d+\s*秒|\d+\s*(?:小时|分钟|秒|时|分)|\d+:\d+/g, '#')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+          function resetStallMilestones() {
+            lastStableStepSig = '';
+            lastProgressAt = Date.now();
+            stallMilestoneIdx = 0;
+          }
+          function checkStallMilestones() {
+            if (disposed || isDragging || !wasRunningInSession || mode === 'sleeping') return;
+            if (stallMilestoneIdx >= STALL_MILESTONES_SEC.length) return;
+            const stalledSec = (Date.now() - lastProgressAt) / 1000;
+            const nextRule = STALL_MILESTONE_ALERTS[stallMilestoneIdx];
+            if (!nextRule || stalledSec < nextRule.sec) return;
+            // 跨过多个阈值（例如标签页从后台切回）时只播最高档提醒一次，不连弹刷屏
+            let rule = nextRule;
+            while (stallMilestoneIdx + 1 < STALL_MILESTONES_SEC.length && stalledSec >= STALL_MILESTONE_ALERTS[stallMilestoneIdx + 1].sec) {
+              stallMilestoneIdx += 1;
+              rule = STALL_MILESTONE_ALERTS[stallMilestoneIdx];
+            }
+            stallMilestoneIdx += 1;
+            if (surface === 'hooked') {
+              // 挂在挂钩上时保持静音，仅在 3m/5m 轻晃并飘提示图标
+              if (rule.sec >= 180) {
+                playRx(rule.sec >= 300 ? 'pf-hook-swing-md' : 'pf-hook-swing-sm');
+                spawnParticles(rule.sec >= 300 ? ['❗'] : ['⏳']);
+              }
+              return;
+            }
+            playRx(rule.rx);
+            spawnParticles(rule.particles);
+            showBubble(rule.text, rule.ms, rule.style);
+          }
+
           // ── 工具步骤联动 & 会话感知 ──
           function updateToolContext(runNode) {
-            if (disposed || isInteracting || isDragging || isComposerTyping || mode !== 'working') return;
+            if (disposed || isInteracting || isDragging || isComposerTyping || (mode !== 'working' && surface !== 'hooked')) return;
             const scope = runNode.parentElement;
             let sig = '';
             let stepNode = null;
@@ -5293,6 +6345,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             if (sig !== '' && sig !== lastStepSig) {
               lastStepSig = sig;
               lastStepAt = Date.now();
+              const stableSig = normalizeStepSig(sig);
+              if (stableSig !== '' && stableSig !== lastStableStepSig) {
+                lastStableStepSig = stableSig;
+                lastProgressAt = lastStepAt;
+                stallMilestoneIdx = 0;
+              }
               const kind = classifyToolText(sig);
               // 恢复到正常步骤时自动撕掉报错红签
               if (kind !== 'error' && errorStickerRec !== null) {
@@ -5300,17 +6358,23 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 errorStickerRec = null;
                 spawnParticles(['✨']);
               }
-              // M2: 每推进一个正常工具步骤，在蹲守的工具卡片上小跳拍手 + 偶尔盖迷你 ✓
+              // M2: 每推进一个正常工具步骤，在蹲守的工具卡片上小跳拍手 + 偶尔播拍章动作盖迷你 ✓
               if (kind !== 'error' && surface === 'toolCard' && perchedToolCardEl && perchedToolCardEl.isConnected) {
-                playRx('pf-react-jump');
-                spawnParticles(['✨']);
                 const nowStamp = Date.now();
-                if (nowStamp - lastToolStampAt >= 6000) {
+                if (featureEnabled('mischief') && nowStamp - lastToolStampAt >= 6000) {
                   lastToolStampAt = nowStamp;
                   const crTool = perchedToolCardEl.getBoundingClientRect();
-                  placeSticker(perchedToolCardEl, Math.max(12, crTool.width - 28), 4, '✓', 'done', 12000);
+                  if (playRowStampAction(perchedToolCardEl, '✓', 'done', 12000, () => {
+                    if (wasRunningInSession && !isDragging && !isInteracting) {
+                      setWorkAction(kind || currentAction || 'typing');
+                      scheduleNextWorkIdle();
+                    }
+                  }, { offsetX: Math.max(12, crTool.width - 28), skipWalk: true, returnAfter: false })) return;
                 }
+                playRx('pf-react-jump');
+                spawnParticles(['✨']);
               }
+              if (surface === 'hooked' && kind !== 'error') return;
               if (isSlacking) {
                 isSlacking = false;
                 setWorkAction(kind === 'error' ? 'thinking' : (kind || 'typing'), randomOf(WAKE_WORK_LINES), null, 1800);
@@ -5324,26 +6388,36 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 if (now - lastErrorAt < ERROR_COOLDOWN_MS) return;
                 if (stepNode !== null) seenErrorNodes.add(stepNode);
                 lastErrorAt = now;
-                const errRow = perchedRunningRowEl || pinnedRunningRowEl || lastRunningRowEl || findActiveTaskRow();
-                if (errRow && errRow.isConnected) {
-                  if (errorStickerRec !== null) removeSticker(errorStickerRec, true, false);
-                  const rr = errRow.getBoundingClientRect();
-                  const tl = findRowTitleLedge(errRow);
-                  const ox = tl ? Math.max(24, Math.min(rr.width - 36, tl.right - rr.left + 6)) : 90;
-                  errorStickerRec = placeSticker(errRow, ox, 4, '!', 'error', 60000);
-                  thumpRow(errRow);
+                if (surface === 'hooked') {
+                  playRx('pf-hook-swing-md');
+                  spawnParticles(['❗']);
+                  return;
                 }
-                setWorkAction('thinking', randomOf(ERROR_LINES), null, 2400, true);
-                thoughtEl.classList.remove('pf-is-reacting');
-                thoughtEl.classList.add('pf-is-error');
-                playRx('pf-react-err');
-                spawnParticles(['❗', '💦']);
+                const errRow = perchedRunningRowEl || pinnedRunningRowEl || lastRunningRowEl || findActiveTaskRow();
+                const showErrorReaction = () => {
+                  setWorkAction('thinking', randomOf(ERROR_LINES), null, 2400, true);
+                  thoughtEl.classList.remove('pf-is-reacting');
+                  thoughtEl.classList.add('pf-is-error');
+                  playRx('pf-react-err');
+                  spawnParticles(['❗', '💦']);
+                };
+                if (errRow && errRow.isConnected && perchedRunningRowEl === errRow && surface === 'ledge' && featureEnabled('mischief')) {
+                  if (errorStickerRec !== null) removeSticker(errorStickerRec, true, false);
+                  if (playRowStampAction(errRow, '!', 'error', 60000, () => {
+                    if (!disposed && !isDragging) showErrorReaction();
+                  }, {
+                    returnAfter: false,
+                    onStamped: (rec) => { errorStickerRec = rec; },
+                  })) return;
+                }
+                showErrorReaction();
                 return;
               }
-              if (kind && kind !== currentAction) setWorkAction(kind);
+              if (kind && kind !== currentAction && surface !== 'hooked') setWorkAction(kind);
               return;
             }
 
+            if (surface === 'hooked') return;
             if (!isSlacking && !reducedMotion() && Date.now() - lastStepAt >= STALL_COFFEE_MS) {
               isSlacking = true;
               setWorkAction('coffee', randomOf(STALL_COFFEE_LINES), null, 0);
@@ -5383,6 +6457,13 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             const vh = window.innerHeight;
             const cr = getComposerRect();
             if (isDragging || mode === 'moving' || mode === 'falling' || mode === 'goingToSleep') return;
+            if (surface === 'hooked') {
+              const anchor = updateHookPosition(cr);
+              posX = anchor.x - PET_SIZE * 0.5;
+              posY = anchor.y - 2;
+              applyTransform();
+              return;
+            }
             if (surface === 'peek') {
               const vw = window.innerWidth;
               const vh = window.innerHeight;
@@ -5468,6 +6549,24 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           function beginWorking() {
             window.clearTimeout(finishDebounceTimer);
             finishDebounceTimer = null;
+            resetStallMilestones();
+            if (surface === 'hooked') {
+              lastStepAt = Date.now();
+              playRx('pf-hook-swing-sm');
+              return;
+            }
+            // 若刚在输入框发完消息（含通过其它快捷方式触发），先让抬手小跳演完再切回敲键盘
+            const nowWork = Date.now();
+            if (nowWork >= submitFxUntil && featureEnabled('inputCompanion') && surface === 'ground' && mode !== 'sleeping' && mode !== 'falling' && !sittingOnSendBtn && nowWork - lastSubmitFxAt > 800 && (isComposerTyping || nowWork - lastComposerInputAt < 5000)) {
+              playSubmitSendFx();
+            }
+            if (Date.now() < submitFxUntil) {
+              const remain = Math.max(80, submitFxUntil - Date.now());
+              window.setTimeout(() => {
+                if (!disposed && wasRunningInSession && !isDragging) beginWorking();
+              }, remain);
+              return;
+            }
             // 若刚从发送按钮被「火箭发射」弹飞，先让她飞完落地，不半空截停
             if (mode === 'falling') {
               afterSeq(900, () => {
@@ -5547,11 +6646,19 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 const rr = oldRow.getBoundingClientRect();
                 if (rr.width === 0 || rr.top < 36 || rr.top > vh - 24) continue;
                 if (rowHasVisibleSpinner(oldRow)) continue;
-                const tl = findRowTitleLedge(oldRow);
-                const ox = tl ? Math.max(24, Math.min(rr.width - 42, tl.right - rr.left + 6)) : Math.max(24, rr.width - 78);
-                placeSticker(oldRow, ox, 4, '✓', 'done', STICKER_LIFE_MS);
-                thumpRow(oldRow);
-                if (mode !== 'sleeping' && !isDragging) spawnParticles(['✨']);
+                // 仅当鲸娘正好蹲守在该行上时当场拍章盖 ✓，避免后台任务静默隔空出章
+                if (featureEnabled('mischief') && perchedRunningRowEl === oldRow && surface === 'ledge' && !isDragging && mode !== 'sleeping') {
+                  stopBehaviorTimer();
+                  playRowStampAction(oldRow, '✓', 'done', STICKER_LIFE_MS, () => {
+                    if (disposed || isDragging || isInteracting || mode === 'sleeping') return;
+                    if (wasRunningInSession) {
+                      setWorkAction(pickWorkAction(currentAction), null, null, 0);
+                      scheduleNextWorkIdle();
+                    } else {
+                      enterIdleActivity(null, false);
+                    }
+                  });
+                }
               }
               prevRunningRowsSet = curSet;
               if (isRunningNow && (lastRunningRowEl === null || !lastRunningRowEl.isConnected)) {
@@ -5572,6 +6679,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               lastSessionKey = sessionKey;
               window.clearTimeout(finishDebounceTimer);
               finishDebounceTimer = null;
+              clearReportRefreshTimers();
               detachPerchedRunningRow();
               pinnedRunningRowEl = null;
               if (errorStickerRec !== null) { removeSticker(errorStickerRec, true, false); errorStickerRec = null; }
@@ -5582,6 +6690,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
               lastRunElapsedSec = 0;
               lastRunElapsedText = '';
               lastStepSig = '';
+              resetStallMilestones();
+              sessionStartSnapshot = isRunningNow ? captureUsageSnapshot() : null;
               wasRunningInSession = isRunningNow;
               if (isRunningNow) {
                 if (!isDragging) beginWorking();
@@ -5591,10 +6701,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             } else if (!wasRunningInSession && isRunningNow) {
               window.clearTimeout(finishDebounceTimer);
               finishDebounceTimer = null;
+              clearReportRefreshTimers();
               wasRunningInSession = true;
               lastRunningRowScanAt = 0;
               lastRunElapsedSec = 0;
               lastRunElapsedText = '';
+              sessionStartSnapshot = captureUsageSnapshot();
               if (!isDragging) beginWorking();
             } else if (wasRunningInSession && !isRunningNow) {
               if (finishDebounceTimer === null) {
@@ -5602,6 +6714,8 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 const stampedText = isLongTask ? lastRunElapsedText : '';
                 const capturedKey = sessionKey;
                 const capturedRow = lastRunningRowEl && lastRunningRowEl.isConnected ? lastRunningRowEl : findActiveTaskRow();
+                const capturedStartSnap = sessionStartSnapshot;
+                const capturedElapsedSec = lastRunElapsedSec;
                 finishDebounceTimer = window.setTimeout(() => {
                   finishDebounceTimer = null;
                   if (disposed || getActiveSessionKey() !== capturedKey) return;
@@ -5610,13 +6724,15 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                   wasRunningInSession = false;
                   lastRunningRowEl = null;
                   pinnedRunningRowEl = null;
+                  sessionStartSnapshot = null;
                   if (errorStickerRec !== null) { removeSticker(errorStickerRec, false, false); errorStickerRec = null; }
                   longCoffeeShownForKey = '';
                   if (longCoffeeSticker) removeSticker(longCoffeeSticker, false, false);
                   if (stampedText) showDoneStamp(stampedText);
                   lastRunElapsedSec = 0;
                   lastRunElapsedText = '';
-                  if (!isDragging) handleSessionWrapUp(isLongTask, capturedRow);
+                  resetStallMilestones();
+                  if (!isDragging) handleSessionWrapUp(isLongTask, capturedRow, capturedStartSnap, capturedElapsedSec);
                 }, SESSION_FINISH_DELAY_MS);
               }
             } else if (isRunningNow && runNodes.length > 0) {
@@ -5629,6 +6745,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
                 }
               }
               updateToolContext(runNodes[runNodes.length - 1]);
+              checkStallMilestones();
             }
 
             keepPetInBounds();
@@ -5646,7 +6763,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           }
 
           function onCopyFlash() {
-            if (disposed || isDragging || mode === 'sleeping' || !featureEnabled('inputCompanion')) return;
+            if (disposed || isDragging || mode === 'sleeping' || surface === 'hooked' || !featureEnabled('inputCompanion')) return;
             spawnParticles(['📋', '✨']);
             playRx('pf-pause-nod');
           }
@@ -5682,8 +6799,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
           figureEl.addEventListener('click', onClickFigure);
           figureEl.addEventListener('dblclick', onDblClickFigure);
           figureEl.addEventListener('pointerdown', onPointerDown);
+          figureEl.addEventListener('pointerenter', onHoverHooked);
           figureEl.addEventListener('keydown', onKeyDown);
+          hookEl.addEventListener('dblclick', onDblClickHook);
           thoughtEl.addEventListener('click', onClickBubble);
+          thoughtEl.addEventListener('pointerenter', onReportBubbleEnter);
+          thoughtEl.addEventListener('pointerleave', onReportBubbleLeave);
           document.addEventListener('input', onComposerInput, true);
           document.addEventListener('compositionstart', onComposerInput, true);
           document.addEventListener('compositionupdate', onComposerInput, true);
@@ -5734,8 +6855,6 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             window.clearInterval(timer);
             window.clearTimeout(finishDebounceTimer);
             window.clearTimeout(inputIdleTimer);
-            window.clearTimeout(bubbleHopTimer);
-            bubbleHopTimer = null;
             window.clearInterval(dragFxTimer);
             dragFxTimer = null;
             window.clearTimeout(toySpawnTimer);
@@ -5744,6 +6863,9 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             weatherNextTimer = null;
             stopBackspacePanic(false);
             stopInputDoze(false);
+            clearHookTimers();
+            clearParachute(true);
+            clearReportRefreshTimers();
             stopWeather(true);
             while (soapBubbles.length > 0) {
               const b = soapBubbles.pop();
@@ -5775,8 +6897,12 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             figureEl.removeEventListener('click', onClickFigure);
             figureEl.removeEventListener('dblclick', onDblClickFigure);
             figureEl.removeEventListener('pointerdown', onPointerDown);
+            figureEl.removeEventListener('pointerenter', onHoverHooked);
             figureEl.removeEventListener('keydown', onKeyDown);
+            hookEl.removeEventListener('dblclick', onDblClickHook);
             thoughtEl.removeEventListener('click', onClickBubble);
+            thoughtEl.removeEventListener('pointerenter', onReportBubbleEnter);
+            thoughtEl.removeEventListener('pointerleave', onReportBubbleLeave);
             document.removeEventListener('input', onComposerInput, true);
             document.removeEventListener('compositionstart', onComposerInput, true);
             document.removeEventListener('compositionupdate', onComposerInput, true);
@@ -5785,6 +6911,7 @@ body[data-ds-dark-theme] .pf-weather-bubble {
             window.removeEventListener('resize', keepPetInBounds);
             window.removeEventListener('scroll', onGlobalScroll, true);
             petEl.remove();
+            hookEl.remove();
             style.remove();
             for (const node of document.querySelectorAll('[data-pf-ui], .pf-done-toast, .pf-drag-ghost')) node.remove();
             for (const node of document.querySelectorAll('[data-pf-variant], [data-pf-done], [data-pf-seconds], [data-pf-a11y]')) {

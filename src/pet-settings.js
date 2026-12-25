@@ -24,6 +24,7 @@ const PIXEL_FISH_FEATURES = Object.freeze([
   { id: 'ambientChatter', group: '显示与陪伴', label: '自动闲聊', description: '空闲、工作或散步时随机冒出的台词；关闭后只保留点击等明确回应。' },
   { id: 'inputCompanion', group: '显示与陪伴', label: '输入陪写', description: '打字时凑近陪看、回车后蹦跳；连按删除会抱头，停顿十秒会打盹。' },
   { id: 'autoRoam', group: '显示与陪伴', label: '自主活动', description: '空闲时自己散步、爬墙、倒挂、串门和小憩；关闭后留在原地安静陪你。' },
+  { id: 'sessionReport', group: '显示与陪伴', label: '收工消耗播报', description: '每次会话结束后，鲸娘用气泡播报本轮/累计 token、缓存命中、耗时及套餐余量变化。' },
   { id: 'mischief', group: '空闲娱乐', label: '桌面捣蛋', description: '给界面文字盖贴纸、弄歪、啃缺口、踢徽章和留小脚印。' },
   { id: 'soapBubbles', group: '空闲娱乐', label: '吹泡泡', description: '自主活动时会吹出一串能戳破的透明泡泡。' },
   { id: 'toys', group: '空闲娱乐', label: '小鱼干与海星', description: '偶尔滚出能拖动、甩飞的小道具，鲸娘会追着踢回来。' },
