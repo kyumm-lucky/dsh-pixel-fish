@@ -6,7 +6,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.4-4d6bfe.svg" alt="DSH ^0.3.0-rc.4">
-    <img src="https://img.shields.io/badge/version-2.16.3-blue.svg" alt="Version 2.16.3">
+    <img src="https://img.shields.io/badge/version-2.17.0-blue.svg" alt="Version 2.17.0">
   </p>
 </div>
 
