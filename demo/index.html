@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>深海鲸娘 · DSH Pixel Fish 在线互动沙盒</title>
+  <style>
+    :root {
+      --bg-page: #0f172a;
+      --bg-sidebar: #111827;
+      --bg-card: #1e293b;
+      --border: rgba(148, 163, 184, 0.22);
+      --text-1: #f8fafc;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+      --accent: #4d6bfe;
+      --dsw-alias-label-primary: #f4f4f5;
+      --dsw-alias-label-secondary: #cbd5e1;
+      --dsw-alias-label-tertiary: #94a3b8;
+      --dsw-alias-border-l1: rgba(148, 163, 184, 0.16);
+      --dsw-alias-border-l2: rgba(148, 163, 184, 0.24);
+      --dsw-alias-border-l3: rgba(148, 163, 184, 0.34);
+      --dsw-alias-border-l4: rgba(148, 163, 184, 0.48);
+      --dsw-alias-bg-base: #0b1220;
+      --dsw-alias-bg-layer-2: rgba(30, 41, 59, 0.72);
+      --dsw-alias-bg-module-platform: rgba(148, 163, 184, 0.16);
+      --dsw-alias-interactive-bg-hover: rgba(148, 163, 184, 0.14);
+      --dsw-alias-state-business-primary: #4d6bfe;
+      --dsw-alias-state-business-primary-soft: rgba(77, 107, 254, 0.18);
+      --dsw-alias-state-success-primary: #10b981;
+      --dsw-alias-state-warn-primary: #f59e0b;
+      --dsw-alias-state-error-primary: #ef4444;
+      --dsw-radius-sm: 6px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--text-1);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13.5px;
+      overflow: hidden;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr) 304px;
+      grid-template-rows: 48px minmax(0, 1fr);
+      height: 100vh;
+    }
+    .app.panel-collapsed {
+      grid-template-columns: 224px minmax(0, 1fr) 0px;
+    }
+    .topbar {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex: none; }
+    .pill-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-1);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { border-color: var(--accent); background: rgba(77, 107, 254, 0.18); }
+    .pill-btn.primary { border-color: transparent; background: var(--accent); color: #fff; }
+    aside.sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--bg-sidebar);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      min-width: 0;
+    }
+    .side-label { color: var(--text-3); font-size: 11px; padding: 4px 8px; letter-spacing: 0.05em; }
+    .session-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      color: var(--text-2);
+      border: 1px solid transparent;
+    }
+    .session-row:hover { background: rgba(148, 163, 184, 0.1); }
+    .session-row[aria-selected="true"] {
+      background: rgba(77, 107, 254, 0.18);
+      border-color: rgba(77, 107, 254, 0.35);
+      color: #fff;
+    }
+    .session-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+    .session-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .session-time { color: var(--text-3); font-size: 11px; flex: none; }
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      border-top-color: #60a5fa;
+      animation: spin 0.85s linear infinite;
+      flex: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      position: relative;
+    }
+    .chat-scroll {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 18px 22px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .msg {
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      line-height: 1.55;
+      word-break: break-word;
+    }
+    .msg.user { align-self: flex-end; background: rgba(77, 107, 254, 0.22); border-color: rgba(77, 107, 254, 0.4); }
+    .tool-step {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      word-break: break-word;
+    }
+    .tool-step.is-error {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(127, 29, 29, 0.28);
+      color: #fecaca;
+    }
+    .running-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(77, 107, 254, 0.14);
+      border: 1px solid rgba(77, 107, 254, 0.32);
+      width: fit-content;
+      max-width: 100%;
+    }
+    .approval-card {
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(120, 53, 15, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .approval-actions { display: flex; gap: 8px; }
+    .composer-shell {
+      padding: 8px 22px 14px;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    [data-composer-card] {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--bg-card);
+      padding: 10px 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-row { display: flex; align-items: flex-end; gap: 10px; }
+    .composer-row textarea {
+      flex: 1 1 auto;
+      min-height: 44px;
+      max-height: 120px;
+      resize: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-1);
+      font: inherit;
+      outline: none;
+    }
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--text-3);
+      font-size: 12px;
+    }
+    [data-composer-dock] { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* 右侧独立事件模拟器抽屉（不遮挡聊天区） */
+    .demo-panel {
+      border-left: 1px solid var(--border);
+      background: #0d1526;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .app.panel-collapsed .demo-panel {
+      border-left: 0;
+    }
+    .demo-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+    .demo-head h3 { margin: 0; font-size: 13px; font-weight: 650; white-space: nowrap; }
+    .demo-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .demo-group-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      letter-spacing: 0.04em;
+      margin: 0 0 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .demo-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.09);
+      color: var(--text-1);
+      font: inherit;
+      font-size: 11.5px;
+      line-height: 1.3;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .demo-btn:hover { border-color: var(--accent); background: rgba(77, 107, 254, 0.2); }
+    .demo-btn.is-active {
+      border-color: var(--accent);
+      background: rgba(77, 107, 254, 0.26);
+      color: #fff;
+    }
+    .demo-btn.is-danger:hover { border-color: #ef4444; background: rgba(239, 68, 68, 0.2); }
+    .demo-btn.span-2 { grid-column: 1 / -1; }
+    .demo-status {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text-2);
+      font-size: 11.5px;
+      line-height: 1.4;
+      min-height: 36px;
+    }
+    .demo-status.is-warn { color: #fbbf24; }
+    .demo-status.is-error { color: #f87171; }
+    .demo-tip { margin: 0; color: var(--text-3); font-size: 11px; line-height: 1.45; }
+
+    .settings-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.68);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9000;
+      padding: 20px;
+    }
+    .settings-modal.open { display: flex; }
+    .settings-dialog {
+      width: min(880px, 95vw);
+      height: min(680px, 88vh);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #111827;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .settings-close {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      z-index: 5;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+    }
+    .settings-mount { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+
+    @media (max-width: 960px) {
+      .app { grid-template-columns: 168px minmax(0, 1fr) 0px; }
+      .app.panel-collapsed { grid-template-columns: 168px minmax(0, 1fr) 0px; }
+      .demo-panel {
+        position: fixed;
+        top: 48px;
+        right: 0;
+        bottom: 0;
+        width: min(304px, 88vw);
+        z-index: 60;
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.45);
+      }
+      .app.panel-collapsed .demo-panel { display: none; }
+    }
+  </style>
+</head>
+<body data-ds-dark-theme="1">
+  <div class="app" id="appRoot">
+    <header class="topbar">
+      <div class="brand">🐋 深海鲸娘 · DSH Pixel Fish 沙盒</div>
+      <div class="topbar-right">
+        <button id="quotaBtn" type="button" class="pill-btn" title="模拟套餐余量（点击在 78% / 18% / 8% 间切换）">5h 余 78.0%</button>
+        <button id="togglePanelBtn" type="button" class="pill-btn">收起事件面板</button>
+        <button id="openSettingsBtn" type="button" class="pill-btn primary">⚙ 设置</button>
+      </div>
+    </header>
+    <aside class="sidebar" data-sidebar="1">
+      <div class="side-label">模拟会话列表</div>
+      <div class="session-row" data-session-id="s1" aria-selected="true" data-session-active="true">
+        <span class="session-title"><span id="s1Title">深海鲸娘功能开发</span></span>
+        <span class="session-time">刚刚</span>
+      </div>
+      <div class="session-row" data-session-id="s2">
+        <span class="session-title"><span class="spinner" id="bgSpinner" style="display:none"></span><span>后端单测回归任务</span></span>
+        <span class="session-time">2m</span>
+      </div>
+      <div class="session-row" data-session-id="s3">
+        <span class="session-title"><span>整理发版说明文档</span></span>
+        <span class="session-time">1h</span>
+      </div>
+    </aside>
+    <main>
+      <div class="chat-scroll" id="chatFeed">
+        <div class="msg user">帮我检查下代码，并演示鲸娘的全部互动功能～</div>
+        <div class="msg">欢迎来到 <strong>DSH Pixel Fish</strong> 纯本地在线沙盒！你可以在空白处 <code>Alt + 点击</code> 或快速左右晃动鼠标投喂小鱼干，按 <code>Alt+Shift+P</code> 体验老板键潜海，或使用右侧全量事件面板直接触发所有 DSH 事件与 21 项试播动作。</div>
+      </div>
+      <div class="composer-shell">
+        <div data-composer-card="1">
+          <div class="composer-row">
+            <textarea id="composerInput" placeholder="在这里打字、连按 3 次 Backspace 抱头、或停顿 10 秒看她打盹…"></textarea>
+            <button id="sendBtn" type="button" class="pill-btn primary" aria-label="发送">发送</button>
+          </div>
+          <div class="composer-footer">
+            <div data-composer-dock="1">
+              <span data-composer-stat="usage" id="usageStat">42.5K tok · 缓存命中 86%</span>
+              <span data-composer-stat="ttft">TTFT 0.4s</span>
+            </div>
+            <span>先运行 npm run build 生成最新 client.js</span>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <section class="demo-panel" aria-label="沙盒全量事件模拟器">
+      <div class="demo-head">
+        <h3>🎮 全量事件模拟器</h3>
+        <button id="drawerCloseBtn" type="button" class="pill-btn" style="height:24px;font-size:11px;padding:0 8px">收起</button>
+      </div>
+      <div class="demo-scroll">
+        <div>
+          <div class="demo-group-title"><span>任务运行与时长</span><span>6 项</span></div>
+          <div class="demo-grid">
+            <button class="demo-btn" id="btnToggleRun" title="开始或结束当前任务（按“用时 Xs”驱动统计）">▶ 开始/结束任务</button>
+            <button class="demo-btn" id="btnBgDone" title="让侧栏 s2 会话转圈 2.4 秒后完工播报">🔔 隔壁会话完工</button>
+            <button class="demo-btn" id="btnJump35" title="将运行计时跳至 35s，收工触发长任务奖杯盖章">⏩ 跳 35s (长任务)</button>
+            <button class="demo-btn" id="btnJump125" title="将运行计时跳至 2m5s，输入框贴 2m+ 咖啡徽标">☕ 跳 2m05s (咖啡)</button>
+            <button class="demo-btn" id="btnJump185" title="将运行计时跳至 3m5s，零报错收工触发墨镜">😎 跳 3m05s (墨镜)</button>
+            <button class="demo-btn" id="btnClearFeed" title="清空模拟对话区，只保留欢迎消息">🧹 清空对话区</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="demo-group-title"><span>工具步骤与异常</span><span>8 项</span></div>
+          <div class="demo-grid">
+            <button class="demo-btn" id="btnThinkStep" title="触发 thinking 动作">💭 思考中步骤</button>
+            <button class="demo-btn" id="btnInspectStep" title="触发 inspect 放大镜动作">🔍 搜索/排查</button>
+            <button class="demo-btn" id="btnReadStep" title="触发 reading 翻书动作">📖 读取文档</button>
+            <button class="demo-btn" id="btnEditStep" title="触发 typing 敲键盘动作">⌨️ 编辑代码</button>
+            <button class="demo-btn" id="btnGitStep" title="触发 git 提交屏息盯梢彩蛋">📦 git push</button>
+            <button class="demo-btn" id="btnTestStep" title="触发跑单测“求全绿!”举牌彩蛋">🧪 跑单测 vitest</button>
+            <button class="demo-btn is-danger" id="btnDangerStep" title="触发高危删除退半步彩蛋">⚠️ 高危 rm -rf</button>
+            <button class="demo-btn is-danger" id="btnErrorStep" title="触发工具报错红签与刷 BUG（15s 冷却）">💥 工具报错</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="demo-group-title"><span>额度、上下文与审批</span><span>7 项</span></div>
+          <div class="demo-grid">
+            <button class="demo-btn span-2" id="btnApproval" title="插入待确认审批卡片，5 秒未点触发鲸娘举牌催批">✋ 模拟权限审批（5 秒后举牌催批）</button>
+            <button class="demo-btn" id="btnQuota78">💰 额度 78%</button>
+            <button class="demo-btn" id="btnQuota18">⚠️ 额度 18%</button>
+            <button class="demo-btn is-danger" id="btnQuota8">🚨 额度 8%</button>
+            <button class="demo-btn" id="btnCtx260">📈 上下文 260K</button>
+            <button class="demo-btn is-danger span-2" id="btnCtx520">🔥 上下文 520K（严重预警）</button>
+            <button class="demo-btn span-2" id="btnCompact" title="从高上下文骤降至 48K，触发撒花解压庆祝">🗜️ 执行 /compact（骤降至 48K 庆祝）</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="demo-group-title"><span>输入与桌面互动</span><span>4 项</span></div>
+          <div class="demo-grid">
+            <button class="demo-btn" id="btnPanicDelete" title="派发 3 次 Backspace 按键触发抱头围观">🗑️ 连按 3 次删除</button>
+            <button class="demo-btn" id="btnCopyEvent" title="派发 copy 事件触发点头冒 ✨">📋 模拟复制文本</button>
+            <button class="demo-btn" id="btnSendMsg" title="往对话区发送一条消息并触发发送联动">🚀 发送一条消息</button>
+            <button class="demo-btn" id="btnBgNotify" title="模拟切换到后台并结束当前任务">🪟 切窗标题提醒</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="demo-group-title"><span>动作与彩蛋（直连试播台）</span><span>21 项</span></div>
+          <div class="demo-grid" id="previewMirrorGrid"></div>
+        </div>
+
+        <p class="demo-tip">提示：报错步骤有 15s 全局冷却；点击右上角「设置」可体验 4 套人设切换、JSON 导入导出与百宝箱。</p>
+      </div>
+      <div class="demo-status" id="demoStatus" role="status">就绪：点击任意事件即可实时触发。</div>
+    </section>
+  </div>
+
+  <div class="settings-modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="深海鲸娘设置">
+    <div class="settings-dialog">
+      <button type="button" class="settings-close" id="closeSettingsBtn" aria-label="关闭">×</button>
+      <div class="settings-mount" id="settingsMount"></div>
+    </div>
+  </div>
+
+  <script>
+    // 零外网依赖轻量 React + DSH ModuleLoader 运行时，用于直接挂载真实 ../client.js
+    (() => {
+      const STORAGE_KEY = 'pf_demo_config_v1';
+      let currentRoot = null;
+      let hooks = [];
+      let hookIdx = 0;
+      let pendingEffects = [];
+      let activeComp = null;
+      let mounted = false;
+      let renderQueued = false;
+      let dirtyWhileClosed = false;
+
+      const Fragment = Symbol('Fragment');
+      function createElement(type, props, ...children) {
+        return { type, props: props || {}, children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false) };
+      }
+      function scheduleRerender() {
+        if (!mounted || renderQueued) return;
+        const modalEl = document.getElementById('settingsModal');
+        if (modalEl && !modalEl.classList.contains('open')) {
+          dirtyWhileClosed = true;
+          return;
+        }
+        renderQueued = true;
+        queueMicrotask(() => {
+          renderQueued = false;
+          rerenderSettings();
+        });
+      }
+      function useState(init) {
+        const idx = hookIdx++;
+        if (hooks.length <= idx) hooks[idx] = typeof init === 'function' ? init() : init;
+        const setState = (next) => {
+          const val = typeof next === 'function' ? next(hooks[idx]) : next;
+          if (!Object.is(val, hooks[idx])) {
+            hooks[idx] = val;
+            scheduleRerender();
+          }
+        };
+        return [hooks[idx], setState];
+      }
+      function useRef(init) {
+        const idx = hookIdx++;
+        if (hooks.length <= idx) hooks[idx] = { current: init };
+        return hooks[idx];
+      }
+      function useEffect(fn, deps) {
+        const idx = hookIdx++;
+        const prev = hooks[idx];
+        const changed = !prev || !deps || !prev.deps || deps.length !== prev.deps.length || deps.some((d, i) => !Object.is(d, prev.deps[i]));
+        if (changed) {
+          hooks[idx] = { deps, cleanup: prev ? prev.cleanup : undefined };
+          pendingEffects.push(() => {
+            if (prev && typeof prev.cleanup === 'function') prev.cleanup();
+            const cleanup = fn();
+            hooks[idx] = { deps, cleanup };
+          });
+        }
+      }
+      function renderNode(vnode) {
+        if (typeof vnode === 'string' || typeof vnode === 'number') return document.createTextNode(String(vnode));
+        if (!vnode || typeof vnode !== 'object') return document.createDocumentFragment();
+        if (vnode.type === Fragment) {
+          const frag = document.createDocumentFragment();
+          for (const ch of vnode.children) frag.append(renderNode(ch));
+          return frag;
+        }
+        if (typeof vnode.type === 'function') {
+          return renderNode(vnode.type({ ...vnode.props, children: vnode.children }));
+        }
+        const el = document.createElement(vnode.type);
+        for (const [k, v] of Object.entries(vnode.props || {})) {
+          if (k === 'key' || v === undefined || v === null || v === false) continue;
+          if (k === 'ref' && typeof v === 'object') { v.current = el; continue; }
+          if (k === 'className') { el.className = v; continue; }
+          if (k === 'htmlFor') { el.setAttribute('for', v); continue; }
+          if (k === 'style' && typeof v === 'object') {
+            for (const [sk, sv] of Object.entries(v)) {
+              if (sk.startsWith('--')) el.style.setProperty(sk, sv);
+              else el.style[sk] = sv;
+            }
+            continue;
+          }
+          if (k === 'onChange' && (vnode.type === 'input' || vnode.type === 'textarea')) {
+            const evName = vnode.props.type === 'checkbox' || vnode.props.type === 'file' ? 'change' : 'input';
+            el.addEventListener(evName, v);
+            continue;
+          }
+          if (k.startsWith('on') && typeof v === 'function') {
+            el.addEventListener(k.slice(2).toLowerCase(), v);
+            continue;
+          }
+          if (k === 'value' && ('value' in el)) { el.value = v; continue; }
+          if (k === 'checked' && ('checked' in el)) { el.checked = Boolean(v); continue; }
+          if (k === 'open' && vnode.type === 'details') { el.open = Boolean(v); continue; }
+          if (k === 'disabled') { el.disabled = Boolean(v); continue; }
+          el.setAttribute(k, v === true ? '' : String(v));
+        }
+        for (const ch of vnode.children || []) el.append(renderNode(ch));
+        if (vnode.type === 'select' && vnode.props && vnode.props.value !== undefined) {
+          el.value = String(vnode.props.value);
+        }
+        return el;
+      }
+      function rerenderSettings() {
+        if (!currentRoot || !activeComp) return;
+        const activeEl = document.activeElement;
+        const focusId = activeEl && activeEl.id ? activeEl.id : null;
+        const focusAria = !focusId && activeEl ? activeEl.getAttribute('aria-label') : null;
+        const focusPh = !focusId && !focusAria && activeEl ? activeEl.getAttribute('placeholder') : null;
+        const focusSelStart = activeEl && typeof activeEl.selectionStart === 'number' ? activeEl.selectionStart : null;
+        hookIdx = 0;
+        pendingEffects = [];
+        const dom = renderNode(createElement(activeComp));
+        currentRoot.innerHTML = '';
+        currentRoot.append(dom);
+        for (const eff of pendingEffects) eff();
+        let nextEl = focusId ? document.getElementById(focusId) : null;
+        if (!nextEl && focusAria) nextEl = currentRoot.querySelector(`[aria-label="${focusAria.replace(/"/g, '\\"')}"]`);
+        if (!nextEl && focusPh) nextEl = currentRoot.querySelector(`[placeholder="${focusPh.replace(/"/g, '\\"')}"]`);
+        if (nextEl && typeof nextEl.focus === 'function') {
+          nextEl.focus();
+          if (focusSelStart !== null && typeof nextEl.setSelectionRange === 'function') {
+            try { nextEl.setSelectionRange(focusSelStart, focusSelStart); } catch {}
+          }
+        }
+      }
+
+      const ReactShim = { createElement, Fragment, useState, useEffect, useRef };
+      let configValue = {};
+      try { configValue = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch {}
+      let cachedSnapshot = { status: 'ready', writable: true, value: configValue };
+      const subs = new Set();
+      const mockForm = {
+        getSnapshot: () => cachedSnapshot,
+        subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+        mutate: async (ops) => {
+          const next = { ...configValue };
+          for (const op of ops) {
+            if (op.op === 'set' && Array.isArray(op.path) && op.path.length === 1) next[op.path[0]] = op.value;
+          }
+          configValue = next;
+          cachedSnapshot = { status: 'ready', writable: true, value: configValue };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(configValue)); } catch {}
+          for (const fn of subs) fn();
+          return true;
+        },
+      };
+
+      window.__ModuleLoader__ = {
+        load(mod) {
+          const plugin = mod.factory((name) => (name === 'react' ? ReactShim : {}));
+          const ctx = {
+            configForms: { get: () => mockForm },
+            slots: {
+              inject: (_slot, fn) => { fn(); return () => {}; },
+              register: (_meta, comp) => {
+                activeComp = comp;
+                return () => {};
+              },
+            },
+            effect: (fn) => fn(),
+          };
+          plugin.apply(ctx);
+        },
+      };
+
+      window.__pfDemoEnsureSettings = () => {
+        if (!mounted) {
+          currentRoot = document.getElementById('settingsMount');
+          hooks = [];
+          mounted = true;
+          rerenderSettings();
+        }
+      };
+
+      window.__pfDemoMountSettings = () => {
+        if (!mounted) {
+          window.__pfDemoEnsureSettings();
+        } else if (dirtyWhileClosed || !currentRoot.firstChild) {
+          dirtyWhileClosed = false;
+          rerenderSettings();
+        }
+      };
+
+      window.__pfDemoTriggerPreview = (label) => {
+        window.__pfDemoEnsureSettings();
+        const root = document.getElementById('settingsMount');
+        const findBtn = () => Array.from(root.querySelectorAll('.pf-settings-preview-btn')).find((b) => b.textContent.trim() === label);
+        let btn = findBtn();
+        if (!btn) {
+          const generalTab = Array.from(root.querySelectorAll('.pf-settings-tab')).find((t) => t.textContent.includes('外观与互动'));
+          if (generalTab) {
+            generalTab.click();
+            rerenderSettings();
+          }
+          btn = findBtn();
+        }
+        if (!btn) return `未找到试播按钮：${label}`;
+        btn.click();
+        const modalEl = document.getElementById('settingsModal');
+        if (!modalEl || !modalEl.classList.contains('open')) {
+          rerenderSettings();
+          dirtyWhileClosed = false;
+        }
+        const statusEl = root.querySelector('.pf-settings-status');
+        const kind = statusEl && statusEl.classList.contains('is-error')
+          ? 'error'
+          : (statusEl && statusEl.classList.contains('is-warn') ? 'warn' : 'ok');
+        return {
+          text: statusEl ? statusEl.textContent.trim() : `已触发：${label}`,
+          kind,
+        };
+      };
+    })();
+  </script>
+  <script src="../client.js"></script>
+  <script>
+    (() => {
+      const appRoot = document.getElementById('appRoot');
+      const chatFeed = document.getElementById('chatFeed');
+      const initialFeedHtml = chatFeed.innerHTML;
+      const usageStat = document.getElementById('usageStat');
+      const quotaBtn = document.getElementById('quotaBtn');
+      const bgSpinner = document.getElementById('bgSpinner');
+      const modal = document.getElementById('settingsModal');
+      const statusBox = document.getElementById('demoStatus');
+      const togglePanelBtn = document.getElementById('togglePanelBtn');
+      const runBtn = document.getElementById('btnToggleRun');
+      let runningEl = null;
+      let runSec = 0;
+      let runTimer = null;
+      let quotaCycle = 0;
+      const quotaValues = ['5h 余 78.0%', '5h 余 18.0%', '5h 余 8.0%'];
+
+      function setStatus(msg, kind = 'ok') {
+        statusBox.textContent = msg;
+        statusBox.classList.remove('is-warn', 'is-error');
+        if (kind === 'warn') statusBox.classList.add('is-warn');
+        else if (kind === 'error') statusBox.classList.add('is-error');
+      }
+
+      function formatElapsedLabel(sec) {
+        if (sec < 60) return `${sec}s`;
+        const m = Math.floor(sec / 60);
+        const r = sec % 60;
+        return r > 0 ? `${m}m ${r}s` : `${m}m`;
+      }
+
+      function setPanelCollapsed(collapsed) {
+        appRoot.classList.toggle('panel-collapsed', collapsed);
+        togglePanelBtn.textContent = collapsed ? '展开事件面板' : '收起事件面板';
+      }
+
+      if (window.innerWidth <= 960) setPanelCollapsed(true);
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        modal.classList.add('open');
+        window.__pfDemoMountSettings();
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => modal.classList.remove('open'));
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.remove('open'); });
+      togglePanelBtn.addEventListener('click', () => setPanelCollapsed(!appRoot.classList.contains('panel-collapsed')));
+      document.getElementById('drawerCloseBtn').addEventListener('click', () => setPanelCollapsed(true));
+
+      function setQuota(idx, text) {
+        quotaCycle = idx;
+        quotaBtn.textContent = text;
+        setStatus(`已切换套餐余量：${text}`);
+      }
+      quotaBtn.addEventListener('click', () => {
+        const next = (quotaCycle + 1) % quotaValues.length;
+        setQuota(next, quotaValues[next]);
+      });
+
+      function updateRunningLabel() {
+        if (!runningEl) return;
+        runningEl.querySelector('.runningContent').textContent = `执行中 · 用时 ${formatElapsedLabel(runSec)}`;
+      }
+
+      function startRun(stepText, initialSec = 1, isErr = false) {
+        if (runningEl) stopRun(true);
+        const step = document.createElement('div');
+        step.className = `tool-step${isErr ? ' is-error' : ''}`;
+        step.textContent = stepText || '已编辑 src/client.template.js';
+        runningEl = document.createElement('div');
+        runningEl.className = 'running-bar';
+        runningEl.setAttribute('data-chat-running', '1');
+        runningEl.innerHTML = '<span class="spinner"></span><span class="runningContent"></span>';
+        chatFeed.append(step, runningEl);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+        runSec = initialSec;
+        updateRunningLabel();
+        runBtn.classList.add('is-active');
+        runBtn.textContent = '■ 结束当前任务';
+        runTimer = window.setInterval(() => {
+          runSec += 1;
+          updateRunningLabel();
+        }, 1000);
+      }
+
+      function stopRun(silent = false) {
+        window.clearInterval(runTimer);
+        runTimer = null;
+        if (runningEl) { runningEl.remove(); runningEl = null; }
+        runBtn.classList.remove('is-active');
+        runBtn.textContent = '▶ 开始/结束任务';
+        if (!silent) {
+          usageStat.textContent = '56.8K tok · 缓存命中 89%';
+          setStatus(`任务已结束（用时 ${formatElapsedLabel(runSec)}），触发收工播报。`);
+        }
+      }
+
+      function pushStep(text, isErr = false, note = '') {
+        if (!runningEl) {
+          startRun(text, 1, isErr);
+        } else {
+          const step = document.createElement('div');
+          step.className = `tool-step${isErr ? ' is-error' : ''}`;
+          step.textContent = text;
+          chatFeed.insertBefore(step, runningEl);
+          chatFeed.scrollTop = chatFeed.scrollHeight;
+        }
+        setStatus(note || `已触发步骤：${text}`);
+      }
+
+      function jumpElapsed(targetSec, label) {
+        if (!runningEl) {
+          startRun('已编辑 src/client.template.js', targetSec);
+        } else {
+          runSec = targetSec;
+          updateRunningLabel();
+        }
+        setStatus(`已将任务计时跳至 ${formatElapsedLabel(targetSec)}（${label}）。`);
+      }
+
+      document.getElementById('btnToggleRun').addEventListener('click', () => {
+        if (runningEl) stopRun();
+        else {
+          startRun('已编辑 src/client.template.js', 1);
+          setStatus('任务已启动，正在计秒（“本轮用时”同步显示）。');
+        }
+      });
+      document.getElementById('btnJump35').addEventListener('click', () => jumpElapsed(35, '结束时触发长任务盖章'));
+      document.getElementById('btnJump125').addEventListener('click', () => jumpElapsed(125, '触发 2m+ 咖啡徽标'));
+      document.getElementById('btnJump185').addEventListener('click', () => jumpElapsed(185, '零报错结束时触发墨镜收工'));
+      document.getElementById('btnClearFeed').addEventListener('click', () => {
+        stopRun(true);
+        chatFeed.innerHTML = initialFeedHtml;
+        setStatus('已清空模拟对话区。');
+      });
+
+      let stepSeq = 0;
+      const nextSeqTag = () => `#${++stepSeq}`;
+      document.getElementById('btnThinkStep').addEventListener('click', () => pushStep(`思考中：梳理模块边界与生命周期清理 ${nextSeqTag()}`, false, '已触发思考动作（thinking）。'));
+      document.getElementById('btnInspectStep').addEventListener('click', () => pushStep(`搜索：grep -rn "pixel-fish" src/ ${nextSeqTag()}`, false, '已触发放大镜排查（inspect）。'));
+      document.getElementById('btnReadStep').addEventListener('click', () => pushStep(`读取 README.md 与 package.json ${nextSeqTag()}`, false, '已触发翻书阅读（reading）。'));
+      document.getElementById('btnEditStep').addEventListener('click', () => pushStep(`已编辑 src/client.template.js (+12 -3) ${nextSeqTag()}`, false, '已触发敲键盘（typing，常规步骤 22% 概率冒泡）。'));
+      document.getElementById('btnGitStep').addEventListener('click', () => pushStep(`终端执行：git push origin main ${nextSeqTag()}`, false, '已触发 git 提交微彩蛋（屏息盯梢，同类 18s 冷却）。'));
+      document.getElementById('btnTestStep').addEventListener('click', () => pushStep(`终端执行：npm run test (vitest) ${nextSeqTag()}`, false, '已触发跑单测微彩蛋（举牌“求全绿!”，同类 18s 冷却）。'));
+      document.getElementById('btnDangerStep').addEventListener('click', () => pushStep(`终端执行：rm -rf dist/ && echo done ${nextSeqTag()}`, false, '已触发高危删除微彩蛋（冒汗退半步，同类 18s 冷却）。'));
+      document.getElementById('btnErrorStep').addEventListener('click', () => pushStep(`命令执行失败 exit code 1: AssertionError (${nextSeqTag()})`, true, '已触发报错步骤（15s 冷却，偶发刷 BUG）。'));
+
+      document.getElementById('btnApproval').addEventListener('click', () => {
+        const old = document.getElementById('demoApprovalCard');
+        if (old) old.remove();
+        const card = document.createElement('div');
+        card.id = 'demoApprovalCard';
+        card.className = 'approval-card';
+        card.setAttribute('data-permission-card', '1');
+        card.innerHTML = '<div><strong>权限审批</strong>：允许执行 <code>git push origin main</code>？（5 秒未点将触发鲸娘举牌催批）</div><div class="approval-actions"><button type="button" class="pill-btn primary">允许</button><button type="button" class="pill-btn">拒绝</button></div>';
+        card.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+          card.remove();
+          setStatus('审批卡片已处理，鲸娘撤牌。');
+        }));
+        chatFeed.append(card);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+        setStatus('已插入权限审批卡片，等待 5 秒后将举牌催批。');
+      });
+
+      document.getElementById('btnBgDone').addEventListener('click', () => {
+        bgSpinner.style.display = 'inline-block';
+        setStatus('隔壁会话「后端单测回归任务」开始运行，2.4 秒后完工播报。');
+        window.setTimeout(() => {
+          bgSpinner.style.display = 'none';
+          setStatus('隔壁会话已完成，查看鲸娘气泡（可点击切换）。');
+        }, 2400);
+      });
+
+      document.getElementById('btnQuota78').addEventListener('click', () => {
+        setQuota(0, '5h 余 78.0%');
+      });
+      document.getElementById('btnQuota18').addEventListener('click', () => {
+        setQuota(1, '5h 余 18.0%');
+        setStatus(runningEl ? '已切换套餐余量至 18.0%（运行中最多 4s 内预警，全局 3m 冷却）。' : '已切换套餐余量至 18.0%（请先点「开始/结束任务」才会触发盘中预警）。');
+      });
+      document.getElementById('btnQuota8').addEventListener('click', () => {
+        setQuota(2, '5h 余 8.0%');
+        setStatus(runningEl ? '已切换套餐余量至 8.0%（运行中最多 4s 内预警，全局 3m 冷却）。' : '已切换套餐余量至 8.0%（请先点「开始/结束任务」才会触发盘中预警）。');
+      });
+
+      document.getElementById('btnCtx260').addEventListener('click', () => {
+        usageStat.textContent = '262.0K tok · 缓存命中 74%';
+        setStatus(runningEl ? '已将上下文涨至 262K tok（运行中最多 4s 内触发 /compact 预警）。' : '已将上下文涨至 262K tok（请先点「开始/结束任务」才会触发盘中预警）。');
+      });
+      document.getElementById('btnCtx520').addEventListener('click', () => {
+        usageStat.textContent = '524.0K tok · 缓存命中 62%';
+        setStatus(runningEl ? '已将上下文涨至 524K tok（运行中最多 4s 内触发严重预警）。' : '已将上下文涨至 524K tok（请先点「开始/结束任务」才会触发盘中预警）。');
+      });
+      document.getElementById('btnCompact').addEventListener('click', () => {
+        usageStat.textContent = '48.0K tok · 缓存命中 91%';
+        setStatus('已模拟 /compact 骤降至 48K（若此前 ≥260K 将撒花庆祝）。');
+      });
+
+      document.getElementById('btnPanicDelete').addEventListener('click', () => {
+        const input = document.getElementById('composerInput');
+        input.focus();
+        for (let i = 0; i < 3; i += 1) {
+          input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace', bubbles: true, cancelable: true }));
+        }
+        setStatus('已派发 3 次 Backspace 按键，触发狂删字抱头围观。');
+      });
+      document.getElementById('btnCopyEvent').addEventListener('click', () => {
+        document.dispatchEvent(new Event('copy', { bubbles: true }));
+        setStatus('已派发 copy 事件，鲸娘点头飘 ✨。');
+      });
+      function appendUserMessage(rawText) {
+        const txt = rawText.trim();
+        if (!txt) return;
+        const m = document.createElement('div');
+        m.className = 'msg user';
+        m.textContent = txt;
+        chatFeed.append(m);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+      }
+      document.getElementById('btnSendMsg').addEventListener('click', () => {
+        appendUserMessage('测试消息：看看鲸娘发送后的反应～');
+        document.getElementById('sendBtn').click();
+        setStatus('已发送一条模拟消息。');
+      });
+      const baseDocTitle = document.title;
+      let bgNotifyTimer = null;
+      document.getElementById('btnBgNotify').addEventListener('click', () => {
+        window.clearTimeout(bgNotifyTimer);
+        document.title = `[鲸娘] 跑完啦！ · ${baseDocTitle}`;
+        setStatus('已模拟后台标签标题提示（3 秒后自动恢复）。');
+        bgNotifyTimer = window.setTimeout(() => {
+          document.title = baseDocTitle;
+          bgNotifyTimer = null;
+        }, 3000);
+      });
+
+      // 直连插件内置试播台的全部 21 项动作
+      const previewLabels = [
+        '🫧 吹大泡泡', '🫧 普通泡泡', '🎣 深海钓鱼',
+        '🍾 捞漂流瓶', '🐛 刷一只 BUG', '🪧 举牌提醒',
+        '✋ 举牌催审批', '📊 今日战报', '🍅 25m 番茄钟',
+        '📌 贴张便签', '🌊 潜海 / 浮出', '💫 蚊香眼晕倒',
+        '😎 墨镜收工', '🌊 侧身浮游', '❄️ 深海像素雪',
+        '🫧 深海气泡雨', '☂️ 撑伞漫步', '🐟 扔小鱼干',
+        '⭐ 扔海星', '💢 鼓脸生气', '💤 小憩睡觉',
+      ];
+      const previewGrid = document.getElementById('previewMirrorGrid');
+      for (const label of previewLabels) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'demo-btn';
+        b.textContent = label;
+        b.title = `试播：${label}`;
+        b.addEventListener('click', () => {
+          const res = window.__pfDemoTriggerPreview(label);
+          if (res && typeof res === 'object') setStatus(res.text, res.kind);
+          else setStatus(res);
+        });
+        previewGrid.append(b);
+      }
+
+      document.querySelectorAll('.session-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          document.querySelectorAll('.session-row').forEach((r) => {
+            r.removeAttribute('aria-selected');
+            r.removeAttribute('data-session-active');
+          });
+          row.setAttribute('aria-selected', 'true');
+          row.setAttribute('data-session-active', 'true');
+          setStatus(`已切换当前会话：${row.querySelector('.session-title').textContent.trim()}`);
+        });
+      });
+      document.getElementById('sendBtn').addEventListener('click', () => {
+        const input = document.getElementById('composerInput');
+        if (!input.value.trim()) return;
+        appendUserMessage(input.value);
+        input.value = '';
+      });
+    })();
+  </script>
+</body>
+</html>

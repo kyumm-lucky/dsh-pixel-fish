@@ -127,8 +127,8 @@
   const PARACHUTE_LINES = ['开伞——', '浮起来啦', '水母接住我！', '慢慢飘～'];
   const QUOTA_WARN_PCT = 20;
   const QUOTA_CRIT_PCT = 10;
-  const CONTEXT_WARN_TOKENS = 150000;
-  const CONTEXT_CRIT_TOKENS = 250000;
+  const CONTEXT_WARN_TOKENS = 260000;
+  const CONTEXT_CRIT_TOKENS = 520000;
   const USAGE_ALERT_COOLDOWN_MS = 180000;
   const DIZZY_ERROR_STREAK = 3;
   const DIZZY_FALL_STREAK = 2;
@@ -434,14 +434,19 @@
     return Math.max(1, 60 - now.getMinutes());
   }
 
-  /* __PF_SETTINGS__ */
-
   function safeGetStorage(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
   }
   function safeSetStorage(key, value) {
     try { window.localStorage.setItem(key, value); } catch {}
   }
+
+  /* __PF_PRESETS__ */
+
+  /* __PF_EXTRAS__ */
+
+  /* __PF_SETTINGS__ */
+
   function todayPatKey() {
     const d = new Date();
     return `pf_pats_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -476,7 +481,7 @@
   function classifyToolText(text) {
     const raw = String(text || '').trim();
     if (!raw) return null;
-    if (/^(?:思考|thinking)\b/i.test(raw)) return 'thinking';
+    if (/^思考(?:$|[\s中…·:：,.，。])|^thinking\b/i.test(raw)) return 'thinking';
     const t = raw.toLowerCase();
     if (/\bexit\s+code\s+[1-9]\d*\b|命令失败|执行失败|调用失败|请求失败|运行失败|报错|异常/.test(t)) return 'error';
     if (/\b(?:grep|lsof|rg|find|git\s+status|git\s+diff|git\s+log)\b|搜索|列表|检索/.test(t)) return 'inspect';
@@ -1565,7 +1570,203 @@ body.pf-preview-front .pf-soap-bubble,
 body.pf-preview-front .pf-bubble-drop,
 body.pf-preview-front .pf-toy-prop,
 body.pf-preview-front .pf-crawl-bug,
-body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
+body.pf-preview-front .pf-slipper-prop,
+body.pf-preview-front .pf-rare-catch,
+body.pf-preview-front .pf-user-memo-wrap,
+body.pf-preview-front .pf-quick-note-bar { z-index: 100004; }
+
+/* 老板键：潜海隐身 & 右下角水面小背鳍 */
+.pf-global-pet.pf-submerged {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 240ms ease, transform 280ms ease;
+}
+.pf-surface-fin {
+  position: fixed;
+  right: 16px;
+  bottom: 4px;
+  width: 28px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 48;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease, transform 180ms ease;
+}
+.pf-surface-fin.pf-fin-show {
+  opacity: 0.28;
+  pointer-events: auto;
+}
+.pf-surface-fin.pf-fin-show:hover {
+  opacity: 0.92;
+  transform: translateY(-2px);
+}
+.pf-surface-fin svg { width: 100%; height: 100%; display: block; }
+
+/* 番茄钟极简微角标（仅运行中显示，极轻不遮挡界面） */
+.pf-pomo-badge {
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease, top 160ms ease, bottom 160ms ease;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.26);
+  z-index: 5;
+}
+.pf-global-pet.pf-has-hat .pf-pomo-badge { top: -22px; }
+.pf-global-pet.pf-surf-ceiling .pf-pomo-badge,
+.pf-global-pet.pf-bubble-above .pf-pomo-badge { top: auto; bottom: -18px; }
+.pf-pomo-badge.pf-pomo-show { opacity: 0.76; }
+.pf-global-pet:hover .pf-pomo-badge.pf-pomo-show { opacity: 1; }
+.pf-pomo-badge.pf-pomo-break { background: rgba(16, 185, 129, 0.88); }
+
+/* 跨会话完工可点击跳转气泡标识 */
+.pf-pet-thought[data-pf-jump-row="1"] {
+  border-color: rgba(77, 107, 254, 0.55);
+  box-shadow: 0 2px 10px rgba(77, 107, 254, 0.22);
+}
+
+/* 审批雷达直达卡片短暂高亮 */
+.pf-approval-ping {
+  outline: 2px solid #f59e0b !important;
+  outline-offset: 2px;
+  transition: outline-color 280ms ease;
+}
+
+/* 钓鱼稀有战利品 / 漂流瓶（漂流瓶可点击拆签） */
+.pf-rare-catch {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 26px;
+  z-index: 46;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.26));
+  animation: pf-slipper-toss 3.2s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+.pf-rare-catch.pf-rare-clickable {
+  pointer-events: auto;
+  cursor: pointer;
+  animation: pf-bottle-bob 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+}
+.pf-rare-catch svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@keyframes pf-bottle-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-6deg); }
+  50%      { transform: translate3d(0, -5px, 0) rotate(6deg); }
+}
+
+/* 鲸娘代贴常驻迷你便签（默认锚定输入框左上角，避开右上角鲸娘与 2m+ 咖啡徽标） */
+.pf-user-memo-wrap {
+  position: fixed;
+  left: 16px;
+  bottom: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  z-index: 44;
+  pointer-events: none;
+  max-width: 240px;
+}
+.pf-user-memo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  padding: 4px 8px 4px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(254, 249, 195, 0.94);
+  color: #451a03;
+  font-size: 11.5px;
+  line-height: 1.4;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+  pointer-events: auto;
+}
+body[data-ds-dark-theme] .pf-user-memo {
+  background: rgba(66, 32, 6, 0.9);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fef3c7;
+}
+.pf-user-memo-pin { flex: none; font-size: 11px; }
+.pf-user-memo-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-user-memo-close {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pf-user-memo-close:hover { opacity: 1; background: rgba(127, 127, 127, 0.16); }
+
+/* 快捷贴便签极轻浮层 */
+.pf-quick-note-bar {
+  position: fixed;
+  right: 18px;
+  bottom: 136px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(148, 163, 184, 0.35));
+  background: var(--dsw-alias-bg-layer-2, rgba(15, 23, 42, 0.94));
+  color: var(--dsw-alias-label-primary, #f8fafc);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.35);
+  z-index: 49;
+}
+.pf-quick-note-input {
+  width: 188px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.16);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.pf-quick-note-input:focus { border-color: #4d6bfe; }
+.pf-quick-note-btn {
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 6px;
+  background: #4d6bfe;
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.pf-quick-note-btn-cancel {
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+}
 
 /* ─────────────── 3. 底部统计栏：本轮用时 ─────────────── */
 .pf-elapsed-stat {
@@ -1611,10 +1812,12 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
       function apply(ctx) {
         const settingsForm = ctx.configForms.get(PIXEL_FISH_CONFIG_NAMESPACE);
         let previewHandler = null;
+        let runtimeBridge = null;
         const PixelFishSettings = createPixelFishSettingsView(
           React,
           settingsForm,
           (id) => (previewHandler ? previewHandler(id) : { ok: false, kind: 'warn', message: '鲸娘尚未挂载。' }),
+          () => runtimeBridge,
         );
         ctx.effect(() => ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
@@ -1648,6 +1851,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
           const petEl = fromHTML([
             '<div class="pf-global-pet" data-pf-ui="global-pet">',
+            '<div class="pf-pomo-badge" data-pf-ui="pomo-badge" aria-hidden="true"></div>',
             '<div class="pf-pet-figure" role="button" tabindex="0" aria-label="点击或拖拽深海鲸娘" title="戳呆毛/身体/尾巴、双击加速、拖到任意位置或吸到窗口边缘攀爬">',
             '<div class="pf-pet-orient"><div class="pf-pet-sprite-wrap"><div class="pf-pet-body"><img class="pf-pet-img" alt="" draggable="false"><div class="pf-hat-overlay" aria-hidden="true"></div></div></div></div>',
             '</div>',
@@ -1658,6 +1862,16 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             '</div>',
             '</div>',
           ].join(''));
+          const pomoBadgeEl = petEl.querySelector('.pf-pomo-badge');
+          const surfaceFinEl = fromHTML([
+            '<button type="button" class="pf-surface-fin" data-pf-ui="surface-fin" title="点击或按老板键让鲸娘浮出水面" aria-label="让深海鲸娘浮出水面">',
+            '<svg viewBox="0 0 28 14" fill="none"><path d="M2 13 C8 11, 12 3, 17 1 C17.5 6, 20 10, 26 13 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+            '</button>',
+          ].join(''));
+          const userMemoWrapEl = document.createElement('div');
+          userMemoWrapEl.className = 'pf-user-memo-wrap';
+          userMemoWrapEl.setAttribute('data-pf-ui', 'user-memo-wrap');
+          document.body.append(surfaceFinEl, userMemoWrapEl);
           const figureEl = petEl.querySelector('.pf-pet-figure');
           const orientEl = petEl.querySelector('.pf-pet-orient');
           const wrapEl = petEl.querySelector('.pf-pet-sprite-wrap');
@@ -1830,7 +2044,11 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
           function onDblClickHook(event) {
             event.stopPropagation();
-            if (surface === 'hooked' && !isDragging) unhookAndDrop();
+            if (surface === 'hooked' && !isDragging) {
+              unhookAndDrop();
+              return;
+            }
+            if (featureEnabled('userNotes') && !submerged) openQuickNoteBar();
           }
 
           function findVisibleComposer() {
@@ -2335,8 +2553,265 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           let observedComposer = null;
 
           let petSettings = normalizePixelFishSettings(null);
+          const runtimeListeners = new Set();
+          function emitRuntimeChange(reason = 'state') {
+            for (const fn of runtimeListeners) {
+              try { fn(reason); } catch {}
+            }
+          }
+          let submerged = false;
+          let originalDocTitle = null;
+          let bgAlertActive = false;
+          const runningRowTitles = new WeakMap();
+          let bgDoneTargetRow = null;
+          let bgDoneProtectedUntil = 0;
+          let pendingCompactCelebrate = false;
+          let pendingApprovalEl = null;
+          let pendingApprovalSince = 0;
+          let approvalAlertedEl = null;
+          let approvalPingTimer = null;
+          let lastApprovalCheckAt = 0;
+          let sessionPeakContextTokens = 0;
+          let lastHighContextSweatAt = 0;
+          let lastToolIntentAtByKind = { git: 0, test: 0, danger: 0 };
+          let pendingGitStep = false;
+          let pendingTestStep = false;
+          let gestureToggle = 0;
+          let lastGestureClickAt = 0;
+          let lastGestureShakeAt = 0;
+          let shakeSamples = [];
+          let quickNoteBarEl = null;
+          let roundSeqCounter = 0;
+          const rareCatchEls = new Set();
+
+          const pfAudio = createPixelFishAudio(() => Boolean(petSettings.soundEnabled));
+          const pfLedger = createPixelFishLedger(emitRuntimeChange);
+          const pfMood = createPixelFishMood(emitRuntimeChange);
+          const pfUserNotes = createPixelFishUserNotes(() => {
+            renderUserNotes();
+            emitRuntimeChange();
+          });
+          const pfWellness = createPixelFishWellness({
+            onChange: (reason) => {
+              syncPomoBadge();
+              emitRuntimeChange(reason);
+            },
+            onWaterDue: (mins) => {
+              if (disposed || submerged || isDragging || surface === 'hooked') return;
+              pfAudio.play('alert');
+              showSignCard('喝水！', 'normal', 4800, !wasRunningInSession);
+              showBubble(`已经连续盯屏 ${mins} 分钟啦，快去喝口水活动下颈椎！`, 3600, 'react');
+              spawnParticles(['💧', '☕']);
+            },
+            onPomodoroPhaseEnd: (endedPhase) => {
+              if (disposed || submerged) return;
+              pfAudio.play('done');
+              if (endedPhase === 'focus') {
+                triggerBackgroundAlert('done', '番茄钟完成！', '25 分钟专注结束，快起来休息 5 分钟吧。');
+                showSignCard('休息 5m', 'normal', 5200, !wasRunningInSession && !isDragging);
+                showBubble('🍅 25 分钟专注完成！奖励你站起来歇 5 分钟～', 4200, 'react');
+                spawnParticles(['🍅', '✨', '🎉']);
+              } else {
+                triggerBackgroundAlert('done', '休息结束！', '5 分钟小憩结束了，回来继续推进吧。');
+                showSignCard('开工啦', 'normal', 4200, !wasRunningInSession && !isDragging);
+                showBubble('5 分钟休息结束，喝口水继续干活！', 3400, 'react');
+                spawnParticles(['⚡', '✨']);
+              }
+            },
+          });
+
           function featureEnabled(id) { return !petSettings.disabledFeatures.includes(id); }
           function actionEnabled(id) { return !petSettings.disabledActions.includes(id); }
+          function syncPomoBadge() {
+            if (!pomoBadgeEl) return;
+            const st = pfWellness.getState();
+            if (st.phase === 'idle' || submerged) {
+              if (pomoBadgeEl.classList.contains('pf-pomo-show') || pomoBadgeEl.classList.contains('pf-pomo-break')) {
+                pomoBadgeEl.classList.remove('pf-pomo-show', 'pf-pomo-break');
+              }
+              if (pomoBadgeEl.textContent !== '') pomoBadgeEl.textContent = '';
+              return;
+            }
+            const mins = Math.max(1, Math.ceil(st.remainingSec / 60));
+            const nextText = st.phase === 'focus' ? `🍅 ${mins}m` : `☕ ${mins}m`;
+            if (pomoBadgeEl.textContent !== nextText) pomoBadgeEl.textContent = nextText;
+            const isBreak = st.phase === 'break';
+            if (pomoBadgeEl.classList.contains('pf-pomo-break') !== isBreak) {
+              pomoBadgeEl.classList.toggle('pf-pomo-break', isBreak);
+            }
+            if (!pomoBadgeEl.classList.contains('pf-pomo-show')) {
+              pomoBadgeEl.classList.add('pf-pomo-show');
+            }
+          }
+          function restoreDocumentTitle() {
+            if (originalDocTitle !== null && bgAlertActive) {
+              document.title = originalDocTitle;
+              bgAlertActive = false;
+            }
+          }
+          function triggerBackgroundAlert(kind, shortTag, bodyText) {
+            if (disposed || !petSettings.bgNotifyEnabled) return;
+            const inBg = document.visibilityState === 'hidden' || (typeof document.hasFocus === 'function' && !document.hasFocus());
+            if (!inBg) return;
+            if (!bgAlertActive) originalDocTitle = document.title;
+            bgAlertActive = true;
+            const base = originalDocTitle || document.title;
+            document.title = `[鲸娘] ${shortTag} · ${base}`;
+            if ('Notification' in window && Notification.permission === 'granted') {
+              try {
+                const n = new Notification(`深海鲸娘 · ${shortTag}`, {
+                  body: bodyText || '回来瞅一眼吧～',
+                  tag: `pf-bg-${kind}`,
+                });
+                n.onclick = () => {
+                  try { window.focus(); } catch {}
+                  n.close();
+                };
+              } catch {}
+            }
+          }
+          function repositionUserNotes() {
+            if (!userMemoWrapEl) return;
+            const cr = getComposerRect();
+            if (cr !== null) {
+              const bottomPx = Math.max(18, Math.round(window.innerHeight - cr.top + 10));
+              const leftPx = Math.max(12, Math.round(cr.left + 8));
+              userMemoWrapEl.style.bottom = `${bottomPx}px`;
+              userMemoWrapEl.style.left = `${leftPx}px`;
+              userMemoWrapEl.style.right = 'auto';
+            } else {
+              userMemoWrapEl.style.bottom = '92px';
+              userMemoWrapEl.style.left = '16px';
+              userMemoWrapEl.style.right = 'auto';
+            }
+          }
+          function renderUserNotes() {
+            if (!userMemoWrapEl) return;
+            userMemoWrapEl.innerHTML = '';
+            if (disposed || submerged || !featureEnabled('userNotes')) return;
+            const notes = pfUserNotes.list();
+            if (notes.length === 0) return;
+            repositionUserNotes();
+            for (const note of notes) {
+              const row = document.createElement('div');
+              row.className = 'pf-user-memo';
+              row.setAttribute('data-pf-ui', 'user-memo');
+              const pin = document.createElement('span');
+              pin.className = 'pf-user-memo-pin';
+              pin.textContent = '📌';
+              const txt = document.createElement('span');
+              txt.className = 'pf-user-memo-text';
+              txt.textContent = note.text;
+              txt.title = note.text;
+              const del = document.createElement('button');
+              del.type = 'button';
+              del.className = 'pf-user-memo-close';
+              del.textContent = '×';
+              del.title = '撕掉这张便签';
+              del.setAttribute('aria-label', '撕掉便签');
+              del.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                pfUserNotes.remove(note.id);
+                spawnParticles(['✨']);
+                if (!wasRunningInSession && !isDragging && mode !== 'sleeping') {
+                  showBubble('划掉一条待办，干得漂亮～', 1800, 'react');
+                }
+              });
+              row.append(pin, txt, del);
+              userMemoWrapEl.append(row);
+            }
+          }
+          function closeQuickNoteBar() {
+            if (quickNoteBarEl) {
+              quickNoteBarEl.remove();
+              quickNoteBarEl = null;
+            }
+          }
+          function openQuickNoteBar() {
+            if (disposed || submerged || !featureEnabled('userNotes')) return false;
+            closeQuickNoteBar();
+            const bar = document.createElement('div');
+            bar.className = 'pf-quick-note-bar';
+            bar.setAttribute('data-pf-ui', 'quick-note-bar');
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'pf-quick-note-input';
+            input.maxLength = PIXEL_FISH_USER_NOTE_MAX_CHARS;
+            input.placeholder = '写一句短备忘，回车让鲸娘贴上…';
+            const okBtn = document.createElement('button');
+            okBtn.type = 'button';
+            okBtn.className = 'pf-quick-note-btn';
+            okBtn.textContent = '贴上';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.className = 'pf-quick-note-btn pf-quick-note-btn-cancel';
+            cancelBtn.textContent = '取消';
+            const submit = () => {
+              const res = pfUserNotes.add(input.value);
+              if (!res.ok) { input.focus(); return; }
+              closeQuickNoteBar();
+              playRx('pf-react-jump');
+              spawnParticles(['📌', '✨']);
+              showBubble(`好嘞，帮你把「${res.note.text}」贴稳了！`, 2400, 'react');
+            };
+            okBtn.addEventListener('click', submit);
+            cancelBtn.addEventListener('click', closeQuickNoteBar);
+            input.addEventListener('keydown', (ev) => {
+              ev.stopPropagation();
+              if (ev.key === 'Enter') { ev.preventDefault(); submit(); }
+              else if (ev.key === 'Escape') { ev.preventDefault(); closeQuickNoteBar(); }
+            });
+            bar.append(input, okBtn, cancelBtn);
+            document.body.append(bar);
+            quickNoteBarEl = bar;
+            window.setTimeout(() => input.focus(), 10);
+            return true;
+          }
+          function setSubmerged(next) {
+            const flag = Boolean(next);
+            if (flag === submerged) return;
+            submerged = flag;
+            closeQuickNoteBar();
+            if (submerged) {
+              stopFishing(true);
+              hideSignCard(false);
+              stopWeather(true);
+              stopMove();
+              clearSeqTimers();
+              stopBehaviorTimer();
+              hideBubble();
+              restoreAllMischief(false);
+              while (soapBubbles.length > 0) {
+                const b = soapBubbles.pop();
+                b.popped = true;
+                b.el.remove();
+              }
+              stopSoapBubbleLoop();
+              while (toys.length > 0) removeToy(toys[0], true);
+              stopToyRaf();
+              while (crawlBugs.length > 0) removeCrawlBug(crawlBugs[0], true);
+              stopCrawlBugRaf();
+              petEl.classList.add('pf-submerged');
+              hookEl.classList.remove('pf-hook-show');
+              surfaceFinEl.classList.add('pf-fin-show');
+            } else {
+              petEl.classList.remove('pf-submerged');
+              surfaceFinEl.classList.remove('pf-fin-show');
+              if (surface === 'hooked') hookEl.classList.add('pf-hook-show');
+              playRx('pf-react-jump');
+              spawnParticles(['🌊', '✨']);
+              showBubble('噗哈——浮出水面，继续盯梢！', 2000, 'react');
+              if (wasRunningInSession) {
+                setWorkAction(pickWorkAction(), null, null, 0);
+                scheduleNextWorkIdle();
+              } else {
+                enterIdleActivity(null, false);
+              }
+            }
+            syncPomoBadge();
+            renderUserNotes();
+            emitRuntimeChange();
+          }
           function pickWorkAction(exclude = null) {
             const enabled = WORK_POOL.filter((id) => actionEnabled(id));
             const choices = enabled.filter((id) => id !== exclude);
@@ -2355,9 +2830,15 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             const previous = petSettings;
             const next = normalizePixelFishSettings(raw);
             petSettings = next;
-            applyPixelFishTextSettings(next.messages);
+            applyPixelFishTextSettings(next.messages, next.persona);
+            pfWellness.setWaterMinutes(next.waterReminderMins);
             PET_SIZE = next.size;
             petEl.style.setProperty('--pf-pet-size', `${PET_SIZE}px`);
+            if (!next.bgNotifyEnabled) restoreDocumentTitle();
+            if (!featureEnabled('approvalRadar')) clearApprovalRadar(false);
+            renderUserNotes();
+            syncPomoBadge();
+            emitRuntimeChange();
 
             if (!initial) {
               if (!featureEnabled('speechBubbles')) hideBubble();
@@ -2405,7 +2886,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               if (!featureEnabled('bugHunt') && crawlBugs.length > 0) {
                 while (crawlBugs.length > 0) removeCrawlBug(crawlBugs[0], true);
               }
-              if (!featureEnabled('usageAlert') && signCardTone !== 'friday') hideSignCard();
+              if (!featureEnabled('usageAlert') && (signCardTone === 'warn' || signCardTone === 'crit')) hideSignCard();
               if (next.size !== previous.size) {
                 keepPetInBounds();
                 applyTransform();
@@ -2489,6 +2970,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             }
             rec.el.classList.add('pf-sticker-out');
             window.setTimeout(() => rec.el.remove(), 280);
+            if (byUser && featureEnabled('moodEngine')) pfMood.adjust(-1);
             if (byUser && mode !== 'sleeping' && mode !== 'pout' && !wasRunningInSession && !isDragging && Math.random() < 0.72) {
               enterPout(4600, '撕我贴纸干嘛');
             }
@@ -2848,9 +3330,11 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
 
           function performLocalMischief(ledge = activeLedge, rowEl = null, force = false, onDone = null, fromImpact = false) {
-            if (disposed || isDragging || reducedMotion() || !featureEnabled('mischief')) return false;
+            if (disposed || submerged || isDragging || reducedMotion() || !featureEnabled('mischief')) return false;
             const now = Date.now();
-            if (!force && now - lastMischiefAt < MISCHIEF_COOLDOWN_MS) return false;
+            const moodMul = featureEnabled('moodEngine') ? pfMood.mischiefWeightMul() : 1;
+            const effectiveCooldown = Math.round(MISCHIEF_COOLDOWN_MS / Math.max(0.4, moodMul));
+            if (!force && now - lastMischiefAt < effectiveCooldown) return false;
             if (!ledge || ledge.kind !== 'sidebar') return false;
             const targetRow = rowEl || findSidebarRowFromEl(ledge.items?.[0]?.node?.parentElement || null, getSidebarMaxRight());
             // 高处砸落瞬间自带落地动作，直接踩歪/啃缺口，不再打断落地帧
@@ -3337,7 +3821,8 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             let best = null;
             let bestBottom = -1;
             for (const el of elems) {
-              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui], [data-composer-card], [role="tooltip"]')) continue;
+              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui], [data-composer-card], [role="tooltip"], [data-permission-card], [data-approval-card], [role="alertdialog"]')) continue;
+              if (el === pendingApprovalEl || (pendingApprovalEl && pendingApprovalEl.contains(el))) continue;
               if (el.getClientRects().length === 0) continue;
               const r = el.getBoundingClientRect();
               if (r.top < 56 || r.bottom > cr.top - 10) continue;
@@ -3359,31 +3844,118 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
 
           function tryPerchOnToolCard() {
-            if (disposed || isDragging || isInteracting || reducedMotion()) return false;
+            if (disposed || submerged || isDragging || isInteracting || reducedMotion()) return false;
             const card = findLatestToolCard();
             if (!card) return false;
-            const r = card.getBoundingClientRect();
-            const targetLedge = {
+            const cr = getComposerRect();
+            const makeLedge = (rect) => ({
               el: card,
-              left: Math.max(r.left + 8, r.right - PET_SIZE - 16),
-              right: r.right - 4,
-              y: r.top,
-              bottom: r.bottom,
+              left: Math.max(rect.left + 8, rect.right - PET_SIZE - 16),
+              right: rect.right - 4,
+              y: rect.top,
+              bottom: rect.bottom,
               kind: 'composer',
-            };
-            detachSendBtn();
-            detachPerchedRunningRow();
-            hopToLedge(targetLedge, () => {
+            });
+            const r = card.getBoundingClientRect();
+            const destX = Math.max(4, Math.min(window.innerWidth - PET_SIZE - 4, r.right - PET_SIZE - 8));
+            const destY = Math.max(4, r.top - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
+            const dx = Math.abs(destX - posX);
+            const dy = destY - posY;
+            const hopLimitUp = MAX_JUMP_UP_PX + 24;
+            const finishPerch = () => {
               if (disposed || isDragging || !card.isConnected) return;
+              const liveR = card.getBoundingClientRect();
               perchedToolCardEl = card;
               surface = 'toolCard';
-              posX = Math.max(4, Math.min(window.innerWidth - PET_SIZE - 4, card.getBoundingClientRect().right - PET_SIZE - 8));
-              posY = Math.max(4, card.getBoundingClientRect().top - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
+              posX = Math.max(4, Math.min(window.innerWidth - PET_SIZE - 4, liveR.right - PET_SIZE - 8));
+              posY = Math.max(4, liveR.top - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
               setWorkAction('inspect', null, null, 0);
               playRx('pf-react-wake');
               applyTransform();
               scheduleNextWorkIdle();
-            }, true);
+            };
+
+            // 仅在短跳范围内允许直接跳上卡片，杜绝跨屏斜飞
+            if (dx <= MAX_HOP_DX_DOWN && dy >= -hopLimitUp && dy <= MAX_DROP_DOWN_PX) {
+              detachSendBtn();
+              detachPerchedRunningRow();
+              hopToLedge(makeLedge(r), finishPerch, true);
+              return true;
+            }
+
+            // 超出短跳范围时：先核对从输入框顶沿能否短跳够到卡片，够不到则放弃
+            const composerTopY = getComposerTopY(cr);
+            if (composerTopY - destY > hopLimitUp) return false;
+
+            const walkAndHopFromGround = () => {
+              if (disposed || submerged || isDragging || !wasRunningInSession || !card.isConnected) return;
+              const liveR = card.getBoundingClientRect();
+              const liveDestX = Math.max(4, Math.min(window.innerWidth - PET_SIZE - 4, liveR.right - PET_SIZE - 8));
+              const liveDestY = Math.max(4, liveR.top - PET_SIZE + SLEEP_OVERLAP_BOTTOM);
+              const liveCr = getComposerRect();
+              const tierY = getComposerTopY(liveCr);
+              if (tierY - liveDestY > hopLimitUp) {
+                setWorkAction(pickWorkAction(), null, null, 0);
+                scheduleNextWorkIdle();
+                return;
+              }
+              const doShortHop = () => {
+                if (disposed || submerged || isDragging || !wasRunningInSession || !card.isConnected) return;
+                const finalR = card.getBoundingClientRect();
+                hopToLedge(makeLedge(finalR), finishPerch, true);
+              };
+              const walkOnTierAndHop = () => {
+                if (disposed || submerged || isDragging || !wasRunningInSession || !card.isConnected) return;
+                const curR = card.getBoundingClientRect();
+                const curDestX = Math.max(4, Math.min(window.innerWidth - PET_SIZE - 4, curR.right - PET_SIZE - 8));
+                const curTierY = getComposerTopY(getComposerRect());
+                if (Math.abs(curDestX - posX) > 72) {
+                  mode = 'moving';
+                  facingLeft = curDestX < posX;
+                  setWrapAnim('');
+                  startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
+                  moveLinear(curDestX, curTierY, GROUND_WALK_SPEED, doShortHop);
+                } else {
+                  doShortHop();
+                }
+              };
+              // 若落到了更低一层地面（例如侧栏下方底边），先沿当前地面走近输入框再短跳上顶沿，禁止远距离斜跳
+              if (Math.abs(posY - tierY) > 12) {
+                if (posY - tierY > hopLimitUp) {
+                  setWorkAction(pickWorkAction(), null, null, 0);
+                  scheduleNextWorkIdle();
+                  return;
+                }
+                const edgeX = liveCr
+                  ? Math.max(liveCr.left + 8, Math.min(liveCr.right - PET_SIZE - 8, liveDestX))
+                  : liveDestX;
+                const hopUpToTier = () => {
+                  if (disposed || submerged || isDragging || !wasRunningInSession || !card.isConnected) return;
+                  jumpToPoint(edgeX, tierY, walkOnTierAndHop, true);
+                };
+                if (Math.abs(edgeX - posX) > MAX_HOP_DX_UP) {
+                  mode = 'moving';
+                  facingLeft = edgeX < posX;
+                  setWrapAnim('');
+                  startFrameLoop(WALK_FRAMES, WALK_FRAME_MS, false);
+                  moveLinear(edgeX, posY, GROUND_WALK_SPEED, hopUpToTier);
+                } else {
+                  hopUpToTier();
+                }
+                return;
+              }
+              walkOnTierAndHop();
+            };
+
+            detachSendBtn();
+            detachPerchedRunningRow();
+            if (surface !== 'ground') {
+              activeLedge = null;
+              perchedToolCardEl = null;
+              dropToGround(walkAndHopFromGround, false, false);
+            } else {
+              walkAndHopFromGround();
+            }
             return true;
           }
 
@@ -3629,6 +4201,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             petEl.classList.add(`pf-surf-${surface}`);
             petEl.classList.toggle('pf-is-working', mode === 'working');
             syncHatVisibility();
+            petEl.classList.toggle('pf-has-hat', Boolean(hatEl && hatEl.classList.contains('pf-hat-show')));
             if (fishingActive) repositionFishing();
             updateBubbleSide();
           }
@@ -3637,6 +4210,10 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             reportBubbleActive = false;
             reportBubbleHovering = false;
             reportBubbleRemainingMs = 0;
+            if (Date.now() >= bgDoneProtectedUntil) {
+              bgDoneTargetRow = null;
+              thoughtEl.removeAttribute('data-pf-jump-row');
+            }
             statusText.textContent = text;
             thoughtEl.classList.remove('pf-is-reacting', 'pf-is-error', 'pf-is-report');
             if (styleMode === 'react') thoughtEl.classList.add('pf-is-reacting');
@@ -3853,16 +4430,57 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             const text = line1 && line2 ? `${line1}\n${line2}` : (line1 || line2);
             return text ? { text, tone } : null;
           }
-          function presentSessionReport(startSnap, elapsedSec) {
-            if (!featureEnabled('sessionReport') || !featureEnabled('speechBubbles')) {
-              return { shown: false, tone: null };
+          function extractRoundMetrics(startSnap, endSnap, elapsedSec) {
+            if (!endSnap) return null;
+            let deltaTokens = null;
+            if (startSnap && startSnap.totalTokens !== null && endSnap.totalTokens !== null && endSnap.totalTokens >= startSnap.totalTokens) {
+              deltaTokens = endSnap.totalTokens - startSnap.totalTokens;
+            } else if (endSnap.lastTurnTokens !== null && (!startSnap || startSnap.lastTurnTokens !== endSnap.lastTurnTokens)) {
+              deltaTokens = endSnap.lastTurnTokens;
             }
-            clearReportRefreshTimers();
+            let deltaQuotaPct = null;
+            if (
+              startSnap &&
+              startSnap.quotaPct !== null &&
+              endSnap.quotaPct !== null &&
+              startSnap.quotaLabel === endSnap.quotaLabel &&
+              startSnap.quotaPct >= endSnap.quotaPct
+            ) {
+              deltaQuotaPct = Number((startSnap.quotaPct - endSnap.quotaPct).toFixed(1));
+            }
+            return {
+              elapsedSec,
+              deltaTokens,
+              deltaQuotaPct,
+              cacheHitPct: endSnap.cacheHitPct,
+            };
+          }
+          function presentSessionReport(startSnap, elapsedSec) {
             const safeElapsed = elapsedSec >= 1
               ? elapsedSec
               : (startSnap && startSnap.capturedAt ? Math.round((Date.now() - startSnap.capturedAt) / 1000) : 0);
+            roundSeqCounter += 1;
+            const roundId = `r_${Date.now()}_${roundSeqCounter}`;
+            const tryRecordLedger = (snap, forceFallback) => {
+              if (!featureEnabled('dailyLedger')) return;
+              const m = extractRoundMetrics(startSnap, snap, safeElapsed);
+              if (!m) return;
+              if (m.deltaTokens !== null || forceFallback) {
+                pfLedger.recordRound(roundId, m);
+              }
+            };
+            const firstSnap = captureUsageSnapshot();
+            tryRecordLedger(firstSnap, false);
+
+            if (!featureEnabled('sessionReport') || !featureEnabled('speechBubbles')) {
+              window.setTimeout(() => {
+                if (!disposed) tryRecordLedger(captureUsageSnapshot(), true);
+              }, 950);
+              return { shown: false, tone: null };
+            }
+            clearReportRefreshTimers();
             let lastText = '';
-            const first = buildSessionReportText(startSnap, captureUsageSnapshot(), safeElapsed);
+            const first = buildSessionReportText(startSnap, firstSnap, safeElapsed);
             let shown = false;
             let tone = first ? first.tone : null;
             if (first !== null) {
@@ -3873,8 +4491,10 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               const tid = window.setTimeout(() => {
                 reportRefreshTimers = reportRefreshTimers.filter((id) => id !== tid);
                 if (disposed || isDragging || wasRunningInSession) return;
+                const snapNow = captureUsageSnapshot();
+                tryRecordLedger(snapNow, delay === 950);
                 if (lastText !== '' && !reportBubbleActive) return;
-                const next = buildSessionReportText(startSnap, captureUsageSnapshot(), safeElapsed);
+                const next = buildSessionReportText(startSnap, snapNow, safeElapsed);
                 if (next !== null && next.text !== lastText) {
                   if (showReportBubble(next.text, 6200, lastText !== '')) lastText = next.text;
                 }
@@ -3884,7 +4504,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             return { shown, tone };
           }
           function showAmbientBubble(text, ms = 1900, chance = 0.25, styleMode = 'normal') {
-            if (!text || reportBubbleActive || !featureEnabled('speechBubbles') || !featureEnabled('ambientChatter')) return;
+            if (!text || reportBubbleActive || Date.now() < bgDoneProtectedUntil || !featureEnabled('speechBubbles') || !featureEnabled('ambientChatter')) return;
             const now = Date.now();
             if (now - lastAmbientBubbleAt < AMBIENT_BUBBLE_COOLDOWN_MS) return;
             if (Math.random() >= chance) return;
@@ -3897,6 +4517,9 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             reportBubbleActive = false;
             reportBubbleHovering = false;
             reportBubbleRemainingMs = 0;
+            bgDoneTargetRow = null;
+            bgDoneProtectedUntil = 0;
+            thoughtEl.removeAttribute('data-pf-jump-row');
             thoughtEl.classList.remove('pf-is-shown', 'pf-is-reacting', 'pf-is-error', 'pf-is-report');
           }
           function setWrapAnim(cls = '') {
@@ -4097,7 +4720,8 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
 
           function enterPout(durationMs = POUT_DURATION_MS, customText = null) {
-            if (disposed || isDragging) return;
+            if (disposed || isDragging || submerged) return;
+            if (featureEnabled('moodEngine')) pfMood.adjust(-2);
             stopFishing(true);
             hideSignCard(false);
             stopMove();
@@ -4211,13 +4835,16 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 hardFallTimes.push(nowFall);
                 if (hardFallTimes.length >= DIZZY_FALL_STREAK) {
                   hardFallTimes = [];
+                  if (featureEnabled('moodEngine')) pfMood.adjust(-3);
                   enterDizzy('连摔两次…眼冒金星了！', DIZZY_DURATION_MS);
                   return;
                 }
                 if (!wasRunningInSession) {
+                  if (featureEnabled('moodEngine')) pfMood.adjust(-1);
                   enterPout(POUT_DURATION_MS, '摔疼了！');
                   return;
                 }
+                if (featureEnabled('moodEngine')) pfMood.adjust(-3);
               }
               if (wasRunningInSession) {
                 setWorkAction(pickWorkAction(), null, null, 0);
@@ -4928,6 +5555,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 window.setTimeout(() => d.remove(), 420);
               }
             }
+            if (byUser) pfAudio.play('pop');
             if (byUser && !disposed && mode !== 'sleeping' && !isDragging) {
               if (rec.giant) {
                 playRx('pf-react-jump');
@@ -5749,14 +6377,21 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               }
             }
           }
+          const SIGN_CARD_PRIORITY = Object.freeze({ crit: 5, approval: 4, warn: 3, friday: 2, normal: 1 });
           function showSignCard(text, tone = 'normal', durationMs = 4600, usePose = true) {
             if (disposed || !text) return false;
+            // 高优先级举牌展示期间，低优先级提醒不直接顶掉
+            if (signCardTimer !== null && signCardTone) {
+              const curPri = SIGN_CARD_PRIORITY[signCardTone] || 1;
+              const nextPri = SIGN_CARD_PRIORITY[tone] || 1;
+              if (nextPri < curPri) return false;
+            }
             window.clearTimeout(signCardTimer);
             signCardTimer = null;
             signCardTone = tone;
             signCardEl.textContent = text;
             signCardEl.classList.remove('pf-sign-warn', 'pf-sign-crit');
-            if (tone === 'warn') signCardEl.classList.add('pf-sign-warn');
+            if (tone === 'warn' || tone === 'approval') signCardEl.classList.add('pf-sign-warn');
             else if (tone === 'crit') signCardEl.classList.add('pf-sign-crit');
             signCardEl.classList.add('pf-sign-show');
             const canPose = usePose && !isDragging && surface !== 'hooked' && surface !== 'ceiling' && mode !== 'sleeping' && mode !== 'dizzy' && !fishingActive;
@@ -5788,7 +6423,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             showAmbientBubble(`再熬 ${minsLeft} 分钟就周五下班啦！`, 2600, 1, 'react');
           }
           function checkUsageAlerts() {
-            if (disposed || !featureEnabled('usageAlert') || !wasRunningInSession) return;
+            if (disposed || submerged || !featureEnabled('usageAlert') || !wasRunningInSession) return;
             const now = Date.now();
             if (now - lastUsageAlertCheckAt < 4000) return;
             lastUsageAlertCheckAt = now;
@@ -5800,6 +6435,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               if (level > quotaAlertLevel) {
                 quotaAlertLevel = level;
                 lastUsageAlertAt = now;
+                pfAudio.play('alert');
                 const pctStr = `${Number(quota.pct.toFixed(0))}%`;
                 if (surface === 'hooked') {
                   playRx('pf-hook-swing-sm');
@@ -5814,10 +6450,14 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             }
             const usage = readComposerUsageSnapshot();
             if (usage.totalTokens !== null) {
+              if (usage.totalTokens > sessionPeakContextTokens) {
+                sessionPeakContextTokens = usage.totalTokens;
+              }
               const level = usage.totalTokens >= CONTEXT_CRIT_TOKENS ? 2 : (usage.totalTokens >= CONTEXT_WARN_TOKENS ? 1 : 0);
               if (level > contextAlertLevel) {
                 contextAlertLevel = level;
                 lastUsageAlertAt = now;
+                pfAudio.play('alert');
                 if (surface === 'hooked') {
                   playRx('pf-hook-swing-sm');
                   spawnParticles(['🗜️']);
@@ -5828,6 +6468,130 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 spawnParticles(['💦', '🗜️']);
               }
             }
+          }
+          function checkContextCompactCelebration() {
+            if (disposed || submerged || !featureEnabled('compactCelebration')) return;
+            const usage = readComposerUsageSnapshot();
+            if (usage.totalTokens === null) return;
+            if (usage.totalTokens > sessionPeakContextTokens) {
+              sessionPeakContextTokens = usage.totalTokens;
+            }
+            const now = Date.now();
+            if (!wasRunningInSession && usage.totalTokens >= CONTEXT_WARN_TOKENS && now - lastHighContextSweatAt >= 45000 && !isDragging && mode !== 'sleeping') {
+              lastHighContextSweatAt = now;
+              spawnParticles(['💧']);
+              showAmbientBubble('上下文有点鼓了，记得 /compact 减减压～', 2400, 0.45, 'normal');
+            }
+            if (sessionPeakContextTokens >= CONTEXT_WARN_TOKENS && usage.totalTokens <= sessionPeakContextTokens * 0.6) {
+              sessionPeakContextTokens = usage.totalTokens;
+              contextAlertLevel = 0;
+              hideSignCard(false);
+              pendingCompactCelebrate = true;
+            }
+            if (pendingCompactCelebrate && !isDragging && surface !== 'hooked' && mode !== 'sleeping') {
+              pendingCompactCelebrate = false;
+              pfAudio.play('done');
+              currentAction = 'celebrate';
+              setWrapAnim('pf-cool-pose');
+              startFrameLoop(['celebrate'], 900, false);
+              playRx('pf-react-jump');
+              spawnParticles(['✨', '🫧', '🎉']);
+              showBubble('呼——上下文瘦身成功，深海一下子宽敞了！', 3200, 'react');
+              applyTransform();
+              afterSeq(2400, () => {
+                if (!disposed && !isDragging && !wasRunningInSession && currentAction === 'celebrate') enterIdleActivity('coffee', false);
+              });
+            }
+          }
+          const APPROVAL_POS_RE = /^(允许|同意|批准|确认执行|始终允许|本次允许|继续|Allow|Approve|Accept|Confirm|Allow once|Allow always)$/i;
+          const APPROVAL_NEG_RE = /^(拒绝|取消|不允许|跳过|Deny|Reject|Decline|Cancel)$/i;
+          function findPendingApprovalCard() {
+            const explicit = document.querySelectorAll('[data-permission-card], [data-approval-card], [role="alertdialog"]');
+            for (const el of explicit) {
+              if (el.hasAttribute('data-pf-ui') || el.closest('[data-pf-ui], aside, nav, [data-composer-card]')) continue;
+              const r = el.getBoundingClientRect();
+              if (r.width >= 160 && r.height >= 40 && r.bottom > 0 && r.top < window.innerHeight) return el;
+            }
+            const btns = document.querySelectorAll('button, [role="button"]');
+            const posBtns = [];
+            for (const b of btns) {
+              if (b.disabled || b.getAttribute('aria-disabled') === 'true') continue;
+              if (b.hasAttribute('data-pf-ui') || b.closest('[data-pf-ui], aside, nav, [data-composer-card], [role="dialog"]')) continue;
+              const txt = (b.textContent || '').replace(/\s+/g, ' ').trim();
+              if (!txt || txt.length > 18 || !APPROVAL_POS_RE.test(txt)) continue;
+              const r = b.getBoundingClientRect();
+              if (r.width === 0 || r.height === 0) continue;
+              posBtns.push(b);
+            }
+            for (const pb of posBtns) {
+              let box = pb.parentElement;
+              for (let depth = 0; depth < 4 && box && box !== document.body; depth += 1) {
+                const br = box.getBoundingClientRect();
+                if (br.width >= 180 && br.width <= 980 && br.height >= 44 && br.height <= 480) {
+                  const sibBtns = box.querySelectorAll('button, [role="button"]');
+                  for (const sb of sibBtns) {
+                    if (sb === pb || sb.disabled || sb.getAttribute('aria-disabled') === 'true') continue;
+                    const st = (sb.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (st && st.length <= 18 && APPROVAL_NEG_RE.test(st)) return box;
+                  }
+                }
+                box = box.parentElement;
+              }
+            }
+            return null;
+          }
+          function clearApprovalRadar(resolved) {
+            const hadAlert = approvalAlertedEl !== null;
+            pendingApprovalEl = null;
+            pendingApprovalSince = 0;
+            approvalAlertedEl = null;
+            if (signCardTone === 'approval') hideSignCard(true);
+            if (resolved && hadAlert && !disposed && !submerged) {
+              spawnParticles(['✨', '✓']);
+              showAmbientBubble('审批点得真快，继续冲！', 1900, 0.85, 'react');
+            }
+          }
+          function checkApprovalRadar() {
+            if (disposed || submerged || !featureEnabled('approvalRadar')) {
+              if (pendingApprovalEl !== null) clearApprovalRadar(false);
+              return;
+            }
+            const now = Date.now();
+            if (now - lastApprovalCheckAt < 1200) return;
+            lastApprovalCheckAt = now;
+            const card = findPendingApprovalCard();
+            if (card === null) {
+              if (pendingApprovalEl !== null) clearApprovalRadar(true);
+              return;
+            }
+            if (card !== pendingApprovalEl) {
+              pendingApprovalEl = card;
+              pendingApprovalSince = now;
+              return;
+            }
+            if (approvalAlertedEl === card) return;
+            if (now - pendingApprovalSince < 5000) return;
+            approvalAlertedEl = card;
+            pfAudio.play('alert');
+            triggerBackgroundAlert('approval', '等你批！', '有一条工具权限或确认卡片在等你点允许～');
+            if (surface === 'hooked') {
+              playRx('pf-hook-swing-md');
+              spawnParticles(['❗', '✋']);
+              return;
+            }
+            showSignCard('快批！', 'approval', 6200, !isDragging && mode !== 'sleeping');
+            showBubble('卡在权限审批啦，点我一键跳过去！', 4200, 'react');
+            spawnParticles(['❗', '👀']);
+          }
+          function checkEveningLedgerAutoReport() {
+            if (disposed || submerged || !featureEnabled('dailyLedger') || !featureEnabled('speechBubbles') || wasRunningInSession || isDragging || mode === 'sleeping') return;
+            const now = new Date();
+            if (now.getHours() < 18) return;
+            const summary = pfLedger.getSummary();
+            if (summary.autoAnnounced || summary.rounds < 3) return;
+            pfLedger.markAutoAnnounced();
+            const text = pfLedger.formatReportText(formatTokenCount, formatReportDuration);
+            showReportBubble(text, 7200, false);
           }
           function reviveFromDizzy() {
             if (mode !== 'dizzy') return;
@@ -5967,24 +6731,49 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                   : Math.min(window.innerWidth - 36, posX + PET_SIZE * 1.45);
                 const dropY = Math.max(20, posY + PET_SIZE * 0.2);
                 stopFishing(false);
-                if (roll < 0.45) {
-                  if (featureEnabled('toys')) spawnToyProp('prop_fish', dropX, dropY, fishingFacingLeft ? 75 : -75, -180);
-                  showBubble('🎣 钓到一条小鱼干！', 2200, 'react');
-                  spawnParticles(['🐟', '✨']);
-                } else if (roll < 0.58) {
-                  if (featureEnabled('toys')) spawnToyProp('prop_starfish', dropX, dropY, fishingFacingLeft ? 70 : -70, -190);
-                  showBubble('🎣 哇，钓到海星啦！', 2200, 'react');
-                  spawnParticles(['⭐', '✨']);
-                } else if (roll < 0.80) {
-                  spawnSlipperProp(dropX, Math.min(getFloorY() + PET_SIZE - 24, dropY + 12), fishingFacingLeft ? -1 : 1);
-                  showBubble('…怎么是只破拖鞋', 2200, 'normal');
-                  spawnParticles(['💦']);
-                  playRx('pf-pout-anim');
+                pfAudio.play('fish');
+                const rareEnabled = featureEnabled('fishingDex');
+                const rareBonus = featureEnabled('moodEngine') ? pfMood.rareCatchBonus() : 0;
+                const rareCutoff = rareEnabled ? (0.24 + rareBonus) : 0;
+                if (rareEnabled && roll < rareCutoff) {
+                  const rareItem = pickRareCatchItem();
+                  const dexRes = pfLedger.recordDexCatch(rareItem.id);
+                  if (featureEnabled('moodEngine')) pfMood.adjust(1);
+                  spawnRareCatchProp(rareItem, dropX, Math.min(getFloorY() + PET_SIZE - 26, dropY + 12), fishingFacingLeft ? -1 : 1);
+                  if (rareItem.spawnsToy && featureEnabled('toys')) {
+                    spawnToyProp('prop_fish', dropX, dropY, fishingFacingLeft ? 80 : -80, -200);
+                  }
+                  const newTag = dexRes.isNew ? '【新图鉴！】' : '';
+                  showBubble(`${newTag}${rareItem.bubble}`, 3200, 'react');
+                  spawnParticles(rareItem.particles);
+                  playRx('pf-react-jump');
                 } else {
-                  if (featureEnabled('bugHunt')) spawnCrawlBug(dropX, Math.min(getFloorY() + PET_SIZE - 22, dropY + 18));
-                  showBubble('完蛋，钓上来一只 BUG！', 2200, 'error');
-                  spawnParticles(['🐛', '❗']);
-                  playRx('pf-react-err');
+                  const rem = rareEnabled ? (roll - rareCutoff) / (1 - rareCutoff) : roll;
+                  if (rem < 0.45) {
+                    pfLedger.recordDexCatch('prop_fish');
+                    if (featureEnabled('moodEngine')) pfMood.adjust(1);
+                    if (featureEnabled('toys')) spawnToyProp('prop_fish', dropX, dropY, fishingFacingLeft ? 75 : -75, -180);
+                    showBubble('🎣 钓到一条小鱼干！', 2200, 'react');
+                    spawnParticles(['🐟', '✨']);
+                  } else if (rem < 0.60) {
+                    pfLedger.recordDexCatch('prop_starfish');
+                    if (featureEnabled('moodEngine')) pfMood.adjust(1);
+                    if (featureEnabled('toys')) spawnToyProp('prop_starfish', dropX, dropY, fishingFacingLeft ? 70 : -70, -190);
+                    showBubble('🎣 哇，钓到海星啦！', 2200, 'react');
+                    spawnParticles(['⭐', '✨']);
+                  } else if (rem < 0.82) {
+                    pfLedger.recordDexCatch('slipper');
+                    spawnSlipperProp(dropX, Math.min(getFloorY() + PET_SIZE - 24, dropY + 12), fishingFacingLeft ? -1 : 1);
+                    showBubble('…怎么是只破拖鞋', 2200, 'normal');
+                    spawnParticles(['💦']);
+                    playRx('pf-pout-anim');
+                  } else {
+                    pfLedger.recordDexCatch('crawl_bug');
+                    if (featureEnabled('bugHunt')) spawnCrawlBug(dropX, Math.min(getFloorY() + PET_SIZE - 22, dropY + 18));
+                    showBubble('完蛋，钓上来一只 BUG！', 2200, 'error');
+                    spawnParticles(['🐛', '❗']);
+                    playRx('pf-react-err');
+                  }
                 }
                 afterSeq(1600, () => {
                   if (!wasRunningInSession && !isDragging && mode !== 'dizzy' && mode !== 'sleeping') enterIdleActivity(null, false);
@@ -5992,6 +6781,43 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               }, 780));
             }, biteDelay));
             return true;
+          }
+
+          function spawnRareCatchProp(item, originX, originY, dirX = -1) {
+            if (disposed || reducedMotion() || !item) return;
+            const el = document.createElement('div');
+            el.className = `pf-rare-catch${item.clickable ? ' pf-rare-clickable' : ''}`;
+            el.setAttribute('data-pf-ui', 'rare-catch');
+            el.style.left = `${Math.max(12, Math.min(window.innerWidth - 44, originX - 15)).toFixed(1)}px`;
+            el.style.top = `${Math.max(20, Math.min(window.innerHeight - 40, originY - 13)).toFixed(1)}px`;
+            el.style.setProperty('--pf-sx1', `${(dirX * 8).toFixed(1)}px`);
+            el.style.setProperty('--pf-sx2', `${(dirX * 18).toFixed(1)}px`);
+            el.style.setProperty('--pf-sx3', `${(dirX * 24).toFixed(1)}px`);
+            el.innerHTML = item.svg;
+            const removeSelf = () => {
+              rareCatchEls.delete(el);
+              el.remove();
+            };
+            let timerId = null;
+            if (item.clickable) {
+              el.title = `点击拆开「${item.name}」查看今日程序员签文`;
+              el.addEventListener('click', (ev) => {
+                ev.stopPropagation();
+                window.clearTimeout(timerId);
+                pfAudio.play('pop');
+                const slip = randomOf(PIXEL_FISH_FORTUNE_SLIPS);
+                showReportBubble(`🍾 ${slip}`, 6200, false);
+                spawnParticles(['✨', '📜', '🫧']);
+                playRx('pf-react-jump');
+                removeSelf();
+              });
+              timerId = window.setTimeout(removeSelf, 14000);
+            } else {
+              el.title = item.name;
+              timerId = window.setTimeout(removeSelf, 3300);
+            }
+            rareCatchEls.add(el);
+            document.body.append(el);
           }
 
           function spawnSlipperProp(originX, originY, dirX = -1) {
@@ -6050,6 +6876,9 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           function squishCrawlBug(rec, byPet = false) {
             if (!rec || rec.squished) return;
             rec.squished = true;
+            pfAudio.play('squish');
+            if (featureEnabled('dailyLedger')) pfLedger.recordBugSquish();
+            if (!byPet && featureEnabled('moodEngine')) pfMood.adjust(2);
             rec.el.style.transform = `translate3d(${rec.x.toFixed(1)}px, ${(rec.y + 4).toFixed(1)}px, 0) scale(1.25, 0.35)`;
             if (byPet) {
               playRx('pf-prop-bat-anim');
@@ -6371,6 +7200,18 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
           // 会话结束后的多样化收工行为（仅在当前行上可见拍章/踢歪，绝不隔空触发）
           function handleSessionWrapUp(isLongTask, finishedRow = null, startSnap = null, elapsedSec = 0) {
+            pfAudio.play('done');
+            if (elapsedSec >= 15) {
+              triggerBackgroundAlert('done', '跑完啦！', `本轮耗时 ${formatReportDuration(elapsedSec)}，回来验收成果吧～`);
+            }
+            if (!sessionHadError && featureEnabled('moodEngine')) {
+              pfMood.adjust(1);
+              if (pfMood.getSnapshot().state === 'happy') spawnParticles(['🌟', '✨']);
+            }
+            if (submerged) {
+              presentSessionReport(startSnap, elapsedSec);
+              return;
+            }
             if (surface === 'hooked') {
               playRx('pf-hook-swing-sm');
               spawnParticles(['✓', '✨']);
@@ -6624,7 +7465,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             if (r < 0.22 && startBlowBubbles()) return;
             if (r >= 0.22 && r < 0.34 && toys.length === 0 && spawnToyProp()) return;
             if (r >= 0.34 && r < 0.46 && featureEnabled('fishing') && startDeepSeaFishing()) return;
-            if (crNow !== null && !scriptTierSwitched && r < 0.48) {
+            if (crNow !== null && !scriptTierSwitched && r < 0.58) {
               scriptTierSwitched = true;
               const tx = Math.max(crNow.left + 12, Math.min(crNow.right - PET_SIZE - 12, posX + randRange(-70, 70)));
               const destY = tierNow === 'composerTop'
@@ -6653,7 +7494,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
           function scheduleNextIdle() {
             stopBehaviorTimer();
-            if (disposed || isDragging || isInteracting || wasRunningInSession || surface === 'hooked' || reducedMotion() || !featureEnabled('autoRoam')) return;
+            if (disposed || submerged || isDragging || isInteracting || wasRunningInSession || surface === 'hooked' || reducedMotion() || !featureEnabled('autoRoam')) return;
             const wait = mode === 'sleeping'
               ? randRange(SLEEP_STIR_MIN_MS, SLEEP_STIR_MAX_MS)
               : randRange(IDLE_THINK_MIN_MS, IDLE_THINK_MAX_MS);
@@ -6719,6 +7560,8 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             const key = todayPatKey();
             const next = Number(safeGetStorage(key) || 0) + 1;
             safeSetStorage(key, String(next));
+            if (featureEnabled('dailyLedger')) pfLedger.recordPat();
+            if (featureEnabled('moodEngine')) pfMood.adjust(2);
             if (next === PAT_EGG_COUNT) {
               isInteracting = true;
               setWorkAction('celebrate', `今天都摸 ${PAT_EGG_COUNT} 次了，手不酸？`, null, 2400, true);
@@ -6757,7 +7600,19 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
 
           function onClickFigure(event) {
-            if (movedDuringDrag || Date.now() < suppressClickUntil) return;
+            if (movedDuringDrag || Date.now() < suppressClickUntil || submerged) return;
+            if (pendingApprovalEl && pendingApprovalEl.isConnected && approvalAlertedEl === pendingApprovalEl) {
+              try {
+                pendingApprovalEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                pendingApprovalEl.classList.add('pf-approval-ping');
+                window.clearTimeout(approvalPingTimer);
+                const targetRef = pendingApprovalEl;
+                approvalPingTimer = window.setTimeout(() => targetRef.classList.remove('pf-approval-ping'), 1300);
+              } catch {}
+              playRx('pf-react-jump');
+              spawnParticles(['👀', '✨']);
+              return;
+            }
             if (fishingActive) stopFishing(true);
             if (mode === 'dizzy') {
               reviveFromDizzy();
@@ -6923,6 +7778,15 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
           function onClickBubble(event) {
             event.stopPropagation();
+            if (bgDoneTargetRow && bgDoneTargetRow.isConnected && thoughtEl.getAttribute('data-pf-jump-row') === '1') {
+              const target = bgDoneTargetRow;
+              bgDoneTargetRow = null;
+              thoughtEl.removeAttribute('data-pf-jump-row');
+              hideBubble();
+              try { target.click(); } catch {}
+              spawnParticles(['✨']);
+              return;
+            }
             if (!featureEnabled('bubbleJokes') || !featureEnabled('speechBubbles') || BUBBLE_JOKES.length === 0) return;
             jokeIdx = (jokeIdx + 1) % BUBBLE_JOKES.length;
             showBubble(BUBBLE_JOKES[jokeIdx], 2600, 'normal');
@@ -7281,13 +8145,43 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 stallMilestoneIdx = 0;
               }
               const kind = classifyToolText(sig);
+              const detectToolIntent = (raw) => {
+                if (/\brm\s+-[rf]{1,2}\b|drop\s+table|reset\s+--hard|清空目录/i.test(raw)) return 'danger';
+                if (/\b(vitest|jest|pytest|mocha|go\s+test|cargo\s+test|npm\s+(?:run\s+)?test)\b|单元测试|跑测/i.test(raw)) return 'test';
+                if (/\bgit\s+(commit|push|merge|rebase)\b|推送|提交代码/i.test(raw)) return 'git';
+                return null;
+              };
+              const toolIntent = featureEnabled('toolEasterEggs') ? detectToolIntent(sig) : null;
               // 恢复到正常步骤时自动撕掉报错红签并清零连错计数
               if (kind !== 'error') {
                 errorStreak = 0;
+                if (pendingGitStep && toolIntent !== 'git') {
+                  pendingGitStep = false;
+                  spawnParticles(['🎉', '✨']);
+                  showAmbientBubble('提交稳稳落地，没翻车！', 2200, 0.85, 'react');
+                }
+                if (pendingTestStep && toolIntent !== 'test') {
+                  pendingTestStep = false;
+                  spawnParticles(['✅', '✨']);
+                }
                 if (errorStickerRec !== null) {
                   removeSticker(errorStickerRec, false, false);
                   errorStickerRec = null;
                   spawnParticles(['✨']);
+                }
+              }
+              if (toolIntent && !submerged && surface !== 'hooked' && Date.now() - (lastToolIntentAtByKind[toolIntent] || 0) >= 18000) {
+                lastToolIntentAtByKind[toolIntent] = Date.now();
+                if (toolIntent === 'git') {
+                  pendingGitStep = true;
+                  setWorkAction('inspect', '屏息盯梢中，这波提交可别翻车…', null, 2400, true);
+                } else if (toolIntent === 'test') {
+                  pendingTestStep = true;
+                  showSignCard('求全绿!', 'normal', 2600, false);
+                  showAmbientBubble('跑单测中，本鲸替你祈祷全绿！', 2200, 0.9, 'react');
+                } else if (toolIntent === 'danger') {
+                  setWorkAction('inspect', '这步删下去真的能跑吗…我先退半步', null, 2600, true);
+                  spawnParticles(['💦', '👀']);
                 }
               }
               // M2: 每推进一个正常工具步骤，在蹲守的工具卡片上小跳拍手 + 偶尔播拍章动作盖迷你 ✓
@@ -7322,9 +8216,15 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 lastErrorAt = now;
                 sessionHadError = true;
                 errorStreak += 1;
-                if (featureEnabled('bugHunt') && Math.random() < 0.72) spawnCrawlBug();
+                pfAudio.play('alert');
+                triggerBackgroundAlert('error', '报错啦！', '工具执行报错了，快回来看看吧～');
+                const bugChance = pendingTestStep ? 1 : 0.72;
+                pendingTestStep = false;
+                pendingGitStep = false;
+                if (featureEnabled('bugHunt') && Math.random() < bugChance) spawnCrawlBug();
                 if (errorStreak >= DIZZY_ERROR_STREAK && surface !== 'hooked') {
                   errorStreak = 0;
+                  if (featureEnabled('moodEngine')) pfMood.adjust(-2);
                   enterDizzy('连环报错三连击…本鲸先晕一会儿', DIZZY_DURATION_MS);
                   return;
                 }
@@ -7393,6 +8293,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
 
           function keepPetInBounds() {
             repositionStickers();
+            repositionUserNotes();
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const cr = getComposerRect();
@@ -7576,11 +8477,20 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             const isRunningNow = runNodes.length > 0;
             const sessionKey = getActiveSessionKey();
             const nowTs = Date.now();
-            // 后台多任务监控：哪怕当前会话没在跑，也检测左侧栏刚结束转圈的任务并偷偷盖验收章
+            // 后台多任务监控：哪怕当前会话没在跑，也检测左侧栏刚结束转圈的任务并跨会话播报/偷偷盖验收章
             if (nowTs - lastBgRowScanAt >= 1800) {
               lastBgRowScanAt = nowTs;
               const curRows = findRunningTaskRows();
               const curSet = new Set(curRows);
+              const readSidebarRowTitle = (rowEl) => {
+                const raw = (rowEl && rowEl.textContent ? rowEl.textContent : '').replace(/\s+/g, ' ').trim();
+                const cleaned = raw.replace(/\b\d+[smhd]\b/gi, '').trim();
+                const chars = Array.from(cleaned);
+                return chars.length > 14 ? `${chars.slice(0, 14).join('')}…` : (cleaned || '后台会话');
+              };
+              for (const r of curRows) {
+                if (!runningRowTitles.has(r)) runningRowTitles.set(r, readSidebarRowTitle(r));
+              }
               const vh = window.innerHeight;
               for (const oldRow of prevRunningRowsSet) {
                 if (curSet.has(oldRow) || !oldRow || !oldRow.isConnected) continue;
@@ -7588,6 +8498,21 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 const rr = oldRow.getBoundingClientRect();
                 if (rr.width === 0 || rr.top < 36 || rr.top > vh - 24) continue;
                 if (rowHasVisibleSpinner(oldRow)) continue;
+                const activeRow = findActiveTaskRow();
+                if (oldRow !== activeRow && featureEnabled('bgTaskAlert')) {
+                  const rowTitle = runningRowTitles.get(oldRow) || readSidebarRowTitle(oldRow);
+                  pfAudio.play('done');
+                  triggerBackgroundAlert('bgRowDone', '隔壁跑完啦！', `后台会话「${rowTitle}」已完成运行。`);
+                  if (!submerged && featureEnabled('speechBubbles') && !isDragging && mode !== 'sleeping') {
+                    bgDoneTargetRow = oldRow;
+                    bgDoneProtectedUntil = Date.now() + 3500;
+                    thoughtEl.setAttribute('data-pf-jump-row', '1');
+                    facingLeft = true;
+                    applyTransform();
+                    showBubble(`隔壁「${rowTitle}」跑完啦（点我切过去）`, 5200, 'react');
+                    spawnParticles(['🔔', '✨']);
+                  }
+                }
                 // 仅当鲸娘正好蹲守在该行上时当场拍章盖 ✓，避免后台任务静默隔空出章
                 if (featureEnabled('mischief') && perchedRunningRowEl === oldRow && surface === 'ledge' && !isDragging && mode !== 'sleeping') {
                   stopBehaviorTimer();
@@ -7626,6 +8551,11 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               hideSignCard(false);
               quotaAlertLevel = 0;
               contextAlertLevel = 0;
+              sessionPeakContextTokens = 0;
+              pendingCompactCelebrate = false;
+              pendingGitStep = false;
+              pendingTestStep = false;
+              clearApprovalRadar(false);
               errorStreak = 0;
               sessionHadError = false;
               detachPerchedRunningRow();
@@ -7699,10 +8629,14 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
               updateToolContext(runNodes[runNodes.length - 1]);
               checkStallMilestones();
               checkUsageAlerts();
+              checkContextCompactCelebration();
             } else {
               checkFridayCountdown();
+              checkContextCompactCelebration();
+              checkEveningLedgerAutoReport();
             }
 
+            checkApprovalRadar();
             keepPetInBounds();
             syncTurnElapsed(activeElapsed);
           }
@@ -7751,12 +8685,77 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             }
           }
 
+          function onWindowFocusOrVisible() {
+            if (document.visibilityState === 'visible') restoreDocumentTitle();
+          }
+          function onBossKeyDown(event) {
+            if (disposed || !petSettings.bossKey) return;
+            if (!matchesPixelFishShortcut(event, petSettings.bossKey)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setSubmerged(!submerged);
+          }
+          function onGlobalGestureClick(event) {
+            if (disposed || submerged || !featureEnabled('gestureFeed') || !featureEnabled('toys')) return;
+            if (!event.altKey || event.button !== 0 || event.ctrlKey || event.metaKey) return;
+            const t = event.target instanceof Element ? event.target : null;
+            if (t && t.closest('input, textarea, [contenteditable="true"], button, a, [data-pf-ui], [role="dialog"]')) return;
+            const now = Date.now();
+            if (now - lastGestureClickAt < 1200) return;
+            lastGestureClickAt = now;
+            event.preventDefault();
+            gestureToggle += 1;
+            const kind = gestureToggle % 2 === 1 ? 'prop_fish' : 'prop_starfish';
+            const toy = spawnToyProp(kind, event.clientX - TOY_SIZE * 0.5, event.clientY - TOY_SIZE * 0.5, randRange(-90, 90), -180);
+            if (toy) {
+              pfAudio.play('pop');
+              if (featureEnabled('moodEngine')) pfMood.adjust(1);
+              spawnParticles([kind === 'prop_fish' ? '🐟' : '⭐', '✨']);
+            }
+          }
+          function onGlobalGestureMove(event) {
+            if (disposed || submerged || isDragging || wasRunningInSession || mode === 'sleeping' || !featureEnabled('gestureFeed') || !featureEnabled('toys')) return;
+            if (event.buttons !== 0) return;
+            const now = performance.now();
+            if (now - lastGestureShakeAt < 10000) return;
+            shakeSamples.push({ x: event.clientX, y: event.clientY, t: now });
+            while (shakeSamples.length > 0 && now - shakeSamples[0].t > 450) shakeSamples.shift();
+            if (shakeSamples.length < 6) return;
+            let reversals = 0;
+            let totalDx = 0;
+            let lastDir = 0;
+            for (let i = 1; i < shakeSamples.length; i += 1) {
+              const dx = shakeSamples[i].x - shakeSamples[i - 1].x;
+              if (Math.abs(dx) < 6) continue;
+              totalDx += Math.abs(dx);
+              const dir = dx > 0 ? 1 : -1;
+              if (lastDir !== 0 && dir !== lastDir) reversals += 1;
+              lastDir = dir;
+            }
+            if (reversals >= 4 && totalDx >= 280) {
+              lastGestureShakeAt = now;
+              shakeSamples = [];
+              const toy = spawnToyProp('prop_fish', event.clientX - TOY_SIZE * 0.5, event.clientY - TOY_SIZE * 0.5, randRange(-110, 110), -200);
+              if (toy) {
+                pfAudio.play('pop');
+                if (featureEnabled('moodEngine')) pfMood.adjust(1);
+                spawnParticles(['🐟', '✨']);
+                showBubble('晃逗鱼棒呢？看我来接住！', 1900, 'react');
+              }
+            }
+          }
+          function onClickSurfaceFin(event) {
+            event.stopPropagation();
+            setSubmerged(false);
+          }
+
           figureEl.addEventListener('click', onClickFigure);
           figureEl.addEventListener('dblclick', onDblClickFigure);
           figureEl.addEventListener('pointerdown', onPointerDown);
           figureEl.addEventListener('pointerenter', onHoverHooked);
           figureEl.addEventListener('keydown', onKeyDown);
           hookEl.addEventListener('dblclick', onDblClickHook);
+          surfaceFinEl.addEventListener('click', onClickSurfaceFin);
           thoughtEl.addEventListener('click', onClickBubble);
           thoughtEl.addEventListener('pointerenter', onReportBubbleEnter);
           thoughtEl.addEventListener('pointerleave', onReportBubbleLeave);
@@ -7765,6 +8764,11 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           document.addEventListener('compositionupdate', onComposerInput, true);
           document.addEventListener('keydown', onComposerKeyDown, true);
           document.addEventListener('copy', onCopyFlash, true);
+          document.addEventListener('click', onGlobalGestureClick, true);
+          document.addEventListener('visibilitychange', onWindowFocusOrVisible);
+          window.addEventListener('focus', onWindowFocusOrVisible);
+          window.addEventListener('keydown', onBossKeyDown, true);
+          window.addEventListener('pointermove', onGlobalGestureMove, { passive: true });
           window.addEventListener('resize', keepPetInBounds);
           window.addEventListener('scroll', onGlobalScroll, true);
 
@@ -7801,6 +8805,9 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           }
           function runPreviewAction(id) {
             if (disposed) return { ok: false, kind: 'warn', message: '鲸娘尚未挂载。' };
+            if (submerged && id !== 'submerge' && id !== 'pomodoro' && id !== 'quickNote') {
+              return { ok: false, kind: 'warn', message: '鲸娘当前处于潜海隐身状态，请先点击右下角小背鳍或按老板键浮出。' };
+            }
             const prepareGround = () => {
               clearHookTimers();
               setHookState(false, false, false);
@@ -7943,12 +8950,87 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
                 enterSleep(true);
                 return { ok: true, message: '已试播：去角落呼吸熟睡。' };
               }
+              case 'dailyReport': {
+                prepareGround();
+                const text = pfLedger.formatReportText(formatTokenCount, formatReportDuration);
+                showReportBubble(text, 6800, false);
+                return { ok: true, message: '已播报今日 AI 搬砖战报。' };
+              }
+              case 'pomodoro': {
+                const st = pfWellness.togglePomodoro();
+                if (st.phase === 'focus') {
+                  pfAudio.play('pop');
+                  showSignCard('专注 25m', 'normal', 3200, false);
+                  showBubble('🍅 25 分钟番茄钟启动！专心干活吧～', 2400, 'react');
+                  return { ok: true, message: '已启动 25 分钟番茄钟（悬停鲸娘可看倒计时）。' };
+                }
+                showBubble('番茄钟已暂停，随时再叫我。', 1800, 'normal');
+                return { ok: true, message: '已停止当前番茄钟。' };
+              }
+              case 'rareCatch': {
+                const m = needMotion(); if (m) return m;
+                prepareGround();
+                const bottle = PIXEL_FISH_RARE_CATCHES.find((c) => c.id === 'todo_bottle') || pickRareCatchItem();
+                pfLedger.recordDexCatch(bottle.id);
+                pfAudio.play('fish');
+                spawnRareCatchProp(bottle, Math.min(window.innerWidth - 60, posX + PET_SIZE + 28), Math.max(40, posY + 10), 1);
+                showBubble(bottle.bubble, 3200, 'react');
+                spawnParticles(bottle.particles);
+                return { ok: true, message: '已捞出一只祖传 TODO 漂流瓶，点击它即可拆开看运势签！' };
+              }
+              case 'quickNote': {
+                if (!featureEnabled('userNotes')) return { ok: false, kind: 'warn', message: '请先开启「鲸娘代贴便签」功能。' };
+                openQuickNoteBar();
+                return { ok: true, message: '已打开快捷贴便签输入框，输入后回车即贴上。' };
+              }
+              case 'submerge': {
+                setSubmerged(!submerged);
+                return { ok: true, message: submerged ? '鲸娘已潜海隐身，点击右下角小背鳍或再按老板键即可浮出。' : '鲸娘已浮出水面！' };
+              }
+              case 'approvalDemo': {
+                prepareGround();
+                pfAudio.play('alert');
+                showSignCard('快批！', 'warn', 5200, true);
+                showBubble('卡在权限审批啦，点我直达审批卡片！', 3400, 'react');
+                spawnParticles(['❗', '👀']);
+                return { ok: true, message: '已试播：权限审批举牌提醒。' };
+              }
               default:
                 return { ok: false, kind: 'warn', message: `未知试播项：${id}` };
             }
           }
           previewHandler = runPreviewAction;
+          runtimeBridge = {
+            getLedgerSummary: () => pfLedger.getSummary(),
+            formatLedgerText: () => pfLedger.formatReportText(formatTokenCount, formatReportDuration),
+            announceLedger: () => runPreviewAction('dailyReport'),
+            resetLedger: () => { pfLedger.resetToday(); },
+            getFishingDex: () => pfLedger.getDex(),
+            getMoodSnapshot: () => pfMood.getSnapshot(),
+            getPomodoroState: () => pfWellness.getState(),
+            togglePomodoro: () => runPreviewAction('pomodoro'),
+            getUserNotes: () => pfUserNotes.list(),
+            addUserNote: (text) => {
+              const res = pfUserNotes.add(text);
+              if (res.ok && !submerged) {
+                playRx('pf-react-jump');
+                spawnParticles(['📌', '✨']);
+                showBubble(`帮你在输入框旁贴好「${res.note.text}」啦！`, 2400, 'react');
+              }
+              return res;
+            },
+            removeUserNote: (id) => pfUserNotes.remove(id),
+            isSubmerged: () => submerged,
+            toggleSubmerged: () => { setSubmerged(!submerged); return submerged; },
+            playSampleSound: () => pfAudio.play('done', true),
+            subscribe: (fn) => {
+              runtimeListeners.add(fn);
+              return () => { runtimeListeners.delete(fn); };
+            },
+          };
 
+          renderUserNotes();
+          syncPomoBadge();
           scheduleNextWeather(true);
           scheduleNextToySpawn(true);
           refreshSeasonalHat(true);
@@ -7958,6 +9040,15 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
           return () => {
             disposed = true;
             if (previewHandler === runPreviewAction) previewHandler = null;
+            runtimeBridge = null;
+            runtimeListeners.clear();
+            restoreDocumentTitle();
+            pfWellness.dispose();
+            pfAudio.dispose();
+            closeQuickNoteBar();
+            window.clearTimeout(approvalPingTimer);
+            for (const el of rareCatchEls) el.remove();
+            rareCatchEls.clear();
             unsubscribeSettings();
             observer.disconnect();
             window.clearInterval(timer);
@@ -8014,6 +9105,7 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             figureEl.removeEventListener('pointerenter', onHoverHooked);
             figureEl.removeEventListener('keydown', onKeyDown);
             hookEl.removeEventListener('dblclick', onDblClickHook);
+            surfaceFinEl.removeEventListener('click', onClickSurfaceFin);
             thoughtEl.removeEventListener('click', onClickBubble);
             thoughtEl.removeEventListener('pointerenter', onReportBubbleEnter);
             thoughtEl.removeEventListener('pointerleave', onReportBubbleLeave);
@@ -8022,10 +9114,17 @@ body.pf-preview-front .pf-slipper-prop { z-index: 100004; }
             document.removeEventListener('compositionupdate', onComposerInput, true);
             document.removeEventListener('keydown', onComposerKeyDown, true);
             document.removeEventListener('copy', onCopyFlash, true);
+            document.removeEventListener('click', onGlobalGestureClick, true);
+            document.removeEventListener('visibilitychange', onWindowFocusOrVisible);
+            window.removeEventListener('focus', onWindowFocusOrVisible);
+            window.removeEventListener('keydown', onBossKeyDown, true);
+            window.removeEventListener('pointermove', onGlobalGestureMove);
             window.removeEventListener('resize', keepPetInBounds);
             window.removeEventListener('scroll', onGlobalScroll, true);
             petEl.remove();
             hookEl.remove();
+            surfaceFinEl.remove();
+            userMemoWrapEl.remove();
             style.remove();
             document.body.classList.remove('pf-preview-front');
             for (const node of document.querySelectorAll('[data-pf-ui], .pf-done-toast, .pf-drag-ghost')) node.remove();

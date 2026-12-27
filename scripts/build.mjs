@@ -39,14 +39,34 @@ for (const name of SPRITE_NAMES) {
 
 const template = readFileSync(new URL('../src/client.template.js', import.meta.url), 'utf8')
 const spriteToken = '__PF_SPRITES__'
+const presetsToken = '/* __PF_PRESETS__ */'
+const extrasToken = '/* __PF_EXTRAS__ */'
 const settingsToken = '/* __PF_SETTINGS__ */'
-if (template.split(spriteToken).length !== 2) throw new Error(`模板应恰好含一处占位 ${spriteToken}`)
-if (template.split(settingsToken).length !== 2) throw new Error(`模板应恰好含一处占位 ${settingsToken}`)
+for (const token of [spriteToken, presetsToken, extrasToken, settingsToken]) {
+  if (template.split(token).length !== 2) throw new Error(`模板应恰好含一处占位 ${token}`)
+}
+const presets = readFileSync(new URL('../src/pet-presets.js', import.meta.url), 'utf8')
+const extras = readFileSync(new URL('../src/pet-extras.js', import.meta.url), 'utf8')
 const settings = readFileSync(new URL('../src/pet-settings.js', import.meta.url), 'utf8')
-const built = template.split(spriteToken).join(JSON.stringify(sprites)).split(settingsToken).join(settings)
+const built = template
+  .split(spriteToken).join(JSON.stringify(sprites))
+  .split(presetsToken).join(presets)
+  .split(extrasToken).join(extras)
+  .split(settingsToken).join(settings)
 if (/__PF_[A-Z_]+__/.test(built)) throw new Error('构建产物仍有未替换的占位符')
-for (const needle of ['class="pf-global-pet"', 'class="pf-pet-figure"', 'class="pf-pet-thought"', 'data-pf-ui="elapsed-stat"', 'createPixelFishSettingsView', 'form.mutate(ops)', 'applyPixelFishTextSettings']) {
+for (const needle of [
+  'class="pf-global-pet"',
+  'class="pf-pet-figure"',
+  'class="pf-pet-thought"',
+  'data-pf-ui="elapsed-stat"',
+  'createPixelFishSettingsView',
+  'createPixelFishAudio',
+  'createPixelFishLedger',
+  'PIXEL_FISH_PERSONA_LIST',
+  'form.mutate(ops)',
+  'applyPixelFishTextSettings',
+]) {
   if (!built.includes(needle)) throw new Error(`产物缺少必要节点 ${needle}`)
 }
 writeFileSync(new URL('../client.js', import.meta.url), built)
-console.log(`已生成 client.js：${SPRITE_NAMES.length} 张透明精灵（${ACTION_SPRITES.length} 张 240×240 动作帧 + ${PROP_SPRITES.length} 张 96×96 道具帧 + ${WALK_SPRITES.length} 张 220×220 走动帧 + ${SLEEP_SPRITES.length} 张 160×160 睡觉帧）+ 设置页，产物 ${Buffer.byteLength(built)} 字节。`)
+console.log(`已生成 client.js：${SPRITE_NAMES.length} 张透明精灵（${ACTION_SPRITES.length} 张 240×240 动作帧 + ${PROP_SPRITES.length} 张 96×96 道具帧 + ${WALK_SPRITES.length} 张 220×220 走动帧 + ${SLEEP_SPRITES.length} 张 160×160 睡觉帧）+ 人设/扩展/设置模块，产物 ${Buffer.byteLength(built)} 字节。`)

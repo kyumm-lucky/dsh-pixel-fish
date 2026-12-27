@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-pixel-fish",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "深海鲸娘：DeepSeek Harness 的可配置全局像素桌宠，支持动作与特效开关、互动陪伴、气泡文案和实时生效的外观设置。",
   "license": "MIT",
   "author": "Kyumm",
@@ -30,7 +30,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check client.js && node --check src/pet-settings.js && node --check src/client.template.js && node --check scripts/build.mjs && node --check index.js"
+    "check": "node --check client.js && node --check src/pet-presets.js && node --check src/pet-extras.js && node --check src/pet-settings.js && node --check src/client.template.js && node --check scripts/build.mjs && node --check index.js"
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.20.0"

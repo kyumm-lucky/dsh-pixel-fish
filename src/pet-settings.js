@@ -20,27 +20,42 @@ const PIXEL_FISH_FEATURES = Object.freeze([
   { id: 'turbo', group: '互动方式', label: '连点加速', description: '双击或快速连点三次，她会以 2.1 倍速敲键盘一阵子。' },
   { id: 'drag', group: '互动方式', label: '拖拽与抛投', description: '拖动鲸娘自由摆放；甩出去会腾空翻飞，再按重力落下或攀住边缘。' },
   { id: 'bubbleJokes', group: '互动方式', label: '点气泡吐槽', description: '点击说话气泡，轮换一句程序员吐槽。' },
+  { id: 'gestureFeed', group: '互动方式', label: '随手投喂手势', description: 'Alt+左键单击空白处，或快速左右晃动鼠标，立即掉出小鱼干逗她追踢。' },
+  { id: 'userNotes', group: '互动方式', label: '鲸娘代贴便签', description: '在输入框旁常驻贴最多 4 条自定义短便签（双击未挂起挂钩或在百宝箱添加）。' },
   { id: 'speechBubbles', group: '显示与陪伴', label: '显示气泡', description: '显示所有说话气泡；关闭后只保留动作和小表情。' },
   { id: 'ambientChatter', group: '显示与陪伴', label: '自动闲聊', description: '空闲、工作或散步时随机冒出的台词；关闭后只保留点击等明确回应。' },
   { id: 'inputCompanion', group: '显示与陪伴', label: '输入陪写', description: '打字时凑近陪看、回车后蹦跳；连按删除会抱头，停顿十秒会打盹。' },
   { id: 'autoRoam', group: '显示与陪伴', label: '自主活动', description: '空闲时自己散步、爬墙、倒挂、串门和小憩；关闭后留在原地安静陪你。' },
   { id: 'sessionReport', group: '显示与陪伴', label: '收工消耗播报', description: '每次会话结束后，鲸娘用气泡播报本轮/累计 token、缓存命中、耗时及套餐余量变化。' },
-  { id: 'usageAlert', group: '显示与陪伴', label: '盘中余量预警', description: '运行中当套餐余量偏低（≤20% / ≤10%）或上下文 token 偏高（≥150K / ≥250K）时，举牌提醒省额度或压缩上下文。' },
+  { id: 'usageAlert', group: '显示与陪伴', label: '盘中余量预警', description: '运行中当套餐余量偏低（≤20% / ≤10%）或上下文 token 偏高（≥260K / ≥520K）时，举牌提醒省额度或压缩上下文。' },
+  { id: 'approvalRadar', group: '显示与陪伴', label: '权限审批雷达', description: '检测到权限或确认卡片等待超 5 秒时举牌催批，点击鲸娘一键平滑滚到该卡片。' },
+  { id: 'bgTaskAlert', group: '显示与陪伴', label: '后台会话完工播报', description: '侧栏其他非激活会话转圈结束时，气泡提醒并支持点击直接切换过去。' },
+  { id: 'compactCelebration', group: '显示与陪伴', label: '上下文压缩庆祝', description: '同一会话上下文骤降（如执行 /compact）后解除预警并撒花庆祝。' },
+  { id: 'toolEasterEggs', group: '显示与陪伴', label: '工具意图微彩蛋', description: '识别 git 提交、跑单测与高危删除步骤，触发屏息盯梢、求全绿举牌或躲远点反应。' },
+  { id: 'dailyLedger', group: '显示与陪伴', label: '今日搬砖日报', description: '纯本地累计今日轮次、token、耗时、拍虫与钓鱼数，傍晚空闲自动总结一次。' },
   { id: 'mischief', group: '空闲娱乐', label: '桌面捣蛋', description: '给界面文字盖贴纸、弄歪、啃缺口、踢徽章和留小脚印。' },
   { id: 'soapBubbles', group: '空闲娱乐', label: '吹泡泡', description: '自主活动时会吹出一串能戳破的透明泡泡。' },
   { id: 'toys', group: '空闲娱乐', label: '小鱼干与海星', description: '偶尔滚出能拖动、甩飞的小道具，鲸娘会追着踢回来。' },
   { id: 'weather', group: '空闲娱乐', label: '深海天气', description: '偶尔下起像素雪或深海气泡雨，她会撑起蕾丝洋伞。' },
   { id: 'fishing', group: '空闲娱乐', label: '深海钓鱼', description: '空闲坐在输入框或平台边时甩出鱼线钓鱼，可能钓起小鱼干、破拖鞋或 BUG。' },
+  { id: 'fishingDex', group: '空闲娱乐', label: '钓鱼图鉴与漂流瓶', description: '扩充 6 种深海稀有战利品与可拆开的 TODO 漂流瓶运势签，并自动记入图鉴。' },
   { id: 'bugHunt', group: '空闲娱乐', label: '报错捉虫', description: '工具报错后偶发 SVG 小甲虫在边缘乱爬，鲸娘会拎拍子冲过去拍扁，你也可以直接点击帮忙。' },
   { id: 'seasonalProps', group: '空闲娱乐', label: '节日挂件', description: '按本地日期自动切换节日 SVG 小挂件（圣诞帽、1024 发卡、新年装饰及周五下班前倒计时）。' },
+  { id: 'moodEngine', group: '空闲娱乐', label: '当日心情联动', description: '摸头、拍虫、投喂提升元气，重摔和撕贴纸会傲娇赌气，温和影响钓鱼欧气与捣蛋频率。' },
 ]);
 
 const PIXEL_FISH_PREVIEW_ACTIONS = Object.freeze([
   { id: 'giantBubble', label: '🫧 吹大泡泡', description: '必出 54–78 px 超级大泡泡' },
   { id: 'bubbles', label: '🫧 普通泡泡', description: '连吹一串正圆虹彩泡泡' },
   { id: 'fishing', label: '🎣 深海钓鱼', description: '甩出鱼线等咬钩起竿' },
+  { id: 'rareCatch', label: '🍾 捞漂流瓶', description: '钓起可点击拆签的 TODO 漂流瓶' },
   { id: 'spawnBug', label: '🐛 刷一只 BUG', description: '放出一只乱爬 SVG 甲虫' },
   { id: 'signHold', label: '🪧 举牌提醒', description: '举起动态文字木框牌' },
+  { id: 'approvalDemo', label: '✋ 举牌催审批', description: '试播权限审批举牌提醒' },
+  { id: 'dailyReport', label: '📊 今日战报', description: '用气泡口播今日 AI 搬砖战报' },
+  { id: 'pomodoro', label: '🍅 25m 番茄钟', description: '启动或停止 25 分钟专注番茄钟' },
+  { id: 'quickNote', label: '📌 贴张便签', description: '打开输入框贴一张常驻便签' },
+  { id: 'submerge', label: '🌊 潜海 / 浮出', description: '体验老板键一键潜海隐身' },
   { id: 'dizzy', label: '💫 蚊香眼晕倒', description: '晕倒摇晃，点她复活' },
   { id: 'sunglasses', label: '😎 墨镜收工', description: '叉腰耍帅庆祝姿态' },
   { id: 'swim', label: '🌊 侧身浮游', description: '吐泡泡缓慢游一段' },
@@ -197,7 +212,20 @@ const PIXEL_FISH_DEFAULT_SETTINGS = Object.freeze({
   disabledActions: Object.freeze([]),
   disabledFeatures: Object.freeze([]),
   messages: Object.freeze({}),
+  soundEnabled: false,
+  bgNotifyEnabled: true,
+  waterReminderMins: 0,
+  persona: 'tsundere',
+  bossKey: 'Alt+Shift+P',
 });
+
+function getPixelFishEffectiveDefaults(key, persona) {
+  const preset = getPixelFishPersonaPreset(persona);
+  if (preset && preset.messages && Array.isArray(preset.messages[key]) && preset.messages[key].length > 0) {
+    return preset.messages[key];
+  }
+  return PIXEL_FISH_TEXT_DEFAULTS[key];
+}
 
 function cleanPixelFishLines(value) {
   if (!Array.isArray(value)) return [];
@@ -230,19 +258,36 @@ function normalizePixelFishSettings(raw) {
   const disabledFeatures = Array.isArray(input.disabledFeatures)
     ? [...new Set(input.disabledFeatures.filter((id) => typeof id === 'string' && PIXEL_FISH_FEATURE_IDS.has(id)))]
     : [];
+  const persona = normalizePixelFishPersona(input.persona);
+  const soundEnabled = Boolean(input.soundEnabled);
+  const bgNotifyEnabled = input.bgNotifyEnabled === undefined ? true : Boolean(input.bgNotifyEnabled);
+  const waterReminderMins = normalizePixelFishWaterMins(input.waterReminderMins);
+  const bossKey = normalizePixelFishBossKey(input.bossKey);
   const messages = {};
   if (input.messages !== null && typeof input.messages === 'object' && !Array.isArray(input.messages)) {
     for (const key of PIXEL_FISH_TEXT_ORDER) {
       const lines = cleanPixelFishLines(input.messages[key]);
-      if (lines.length > 0 && !samePixelFishLines(lines, PIXEL_FISH_TEXT_DEFAULTS[key])) messages[key] = lines;
+      const base = getPixelFishEffectiveDefaults(key, persona);
+      if (lines.length > 0 && !samePixelFishLines(lines, base)) messages[key] = lines;
     }
   }
-  return { size, bubbleScale, disabledActions, disabledFeatures, messages };
+  return {
+    size,
+    bubbleScale,
+    disabledActions,
+    disabledFeatures,
+    messages,
+    soundEnabled,
+    bgNotifyEnabled,
+    waterReminderMins,
+    persona,
+    bossKey,
+  };
 }
 
-function applyPixelFishTextSettings(messages) {
+function applyPixelFishTextSettings(messages, persona = 'tsundere') {
   for (const [key, target] of Object.entries(PIXEL_FISH_TEXT_TARGETS)) {
-    const lines = messages[key] || PIXEL_FISH_TEXT_DEFAULTS[key];
+    const lines = messages[key] || getPixelFishEffectiveDefaults(key, persona);
     target.splice(0, target.length, ...lines);
   }
 }
@@ -695,8 +740,98 @@ const PIXEL_FISH_SETTINGS_CSS = `
 }
 .pf-settings-preview-toggle input { margin: 0; accent-color: var(--dsw-alias-state-business-primary, #4d6bfe); cursor: pointer; }
 
+/* 提醒/音效/快捷控制行与人设卡片、百宝箱卡片 */
+.pf-settings-inline-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.16));
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.05);
+}
+.pf-settings-inline-row + .pf-settings-inline-row { margin-top: 8px; }
+.pf-settings-inline-ctrl { display: flex; align-items: center; gap: 8px; flex: none; }
+.pf-settings-select, .pf-settings-input-sm {
+  height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.28));
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-base, rgba(0, 0, 0, 0.16));
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.pf-settings-input-sm { width: 136px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pf-settings-select:focus, .pf-settings-input-sm:focus { border-color: var(--dsw-alias-state-business-primary, #4d6bfe); }
+
+.pf-persona-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pf-persona-card {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.05);
+  color: var(--dsw-alias-label-primary, #f4f4f5);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.pf-persona-card:hover:not(:disabled) { border-color: var(--dsw-alias-state-business-primary, #4d6bfe); }
+.pf-persona-card.is-selected {
+  border-color: var(--dsw-alias-state-business-primary, #4d6bfe);
+  background: var(--dsw-alias-state-business-primary-soft, rgba(77, 107, 254, 0.14));
+}
+.pf-persona-title { font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pf-persona-desc { margin: 3px 0 0; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11.5px; line-height: 1.4; }
+
+.pf-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pf-stat-box {
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.16));
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.05);
+}
+.pf-stat-num { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.pf-stat-label { margin-top: 2px; color: var(--dsw-alias-label-tertiary, #9ca3af); font-size: 11px; }
+
+.pf-dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-top: 10px; }
+.pf-dex-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.18));
+  border-radius: 10px;
+  background: rgba(127, 127, 127, 0.06);
+}
+.pf-dex-item.is-locked { opacity: 0.45; filter: grayscale(0.7); }
+.pf-dex-item.is-legend { border-color: rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.08); }
+.pf-dex-icon { font-size: 18px; line-height: 1; flex: none; width: 22px; text-align: center; }
+.pf-dex-info { min-width: 0; flex: 1 1 auto; }
+.pf-dex-name { font-size: 12px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-dex-meta { font-size: 10.5px; color: var(--dsw-alias-label-tertiary, #9ca3af); }
+
+.pf-note-form { display: flex; align-items: center; gap: 8px; }
+.pf-note-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.pf-note-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l1, rgba(127, 127, 127, 0.18));
+  background: rgba(127, 127, 127, 0.05);
+  font-size: 12.5px;
+}
+
 @media (max-width: 680px) {
-  .pf-settings-grid { grid-template-columns: 1fr; }
+  .pf-settings-grid, .pf-persona-grid { grid-template-columns: 1fr; }
+  .pf-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-settings-appearance { grid-template-columns: 1fr; gap: 12px; }
   .pf-settings-preview { flex-direction: row; justify-content: space-between; padding: 10px 14px; }
   .pf-settings-preview-frame { width: 72px; height: 72px; }
@@ -708,7 +843,7 @@ const PIXEL_FISH_SETTINGS_CSS = `
 }
 `;
 
-function createPixelFishSettingsView(React, form, onPreview = null) {
+function createPixelFishSettingsView(React, form, onPreview = null, getRuntime = null) {
   const h = React.createElement;
 
   function SettingsSwitch({ checked, label, disabled, onChange }) {
@@ -732,6 +867,11 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
       disabledActions: [...settings.disabledActions],
       disabledFeatures: [...settings.disabledFeatures],
       messages,
+      soundEnabled: Boolean(settings.soundEnabled),
+      bgNotifyEnabled: settings.bgNotifyEnabled === undefined ? true : Boolean(settings.bgNotifyEnabled),
+      waterReminderMins: normalizePixelFishWaterMins(settings.waterReminderMins),
+      persona: normalizePixelFishPersona(settings.persona),
+      bossKey: normalizePixelFishBossKey(settings.bossKey),
     };
   }
 
@@ -744,10 +884,25 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
     return normalizePixelFishSettings({ ...draft, messages });
   }
 
-  function isMessageCustomized(draftMessages, key) {
+  function isMessageCustomized(draftMessages, key, persona) {
     if (!Object.prototype.hasOwnProperty.call(draftMessages, key)) return false;
     const lines = cleanPixelFishLines(draftMessages[key].split(/\r?\n/));
-    return lines.length > 0 && !samePixelFishLines(lines, PIXEL_FISH_TEXT_DEFAULTS[key]);
+    return lines.length > 0 && !samePixelFishLines(lines, getPixelFishEffectiveDefaults(key, persona));
+  }
+
+  function formatSettingTokens(n) {
+    if (!Number.isFinite(n) || n <= 0) return '0';
+    if (n >= 1000000) return `${(n / 1000000).toFixed(2)}M`;
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
+    return String(Math.round(n));
+  }
+
+  function formatSettingDur(sec) {
+    const s = Math.max(0, Math.round(sec || 0));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem > 0 ? `${m}m${rem}s` : `${m}m`;
   }
 
   function PixelFishSettingsView() {
@@ -761,7 +916,22 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
     const [onlyCustom, setOnlyCustom] = React.useState(false);
     const [previewOpen, setPreviewOpen] = React.useState(false);
     const [autoCloseOnPreview, setAutoCloseOnPreview] = React.useState(() => safeGetStorage('pf_preview_autoclose') === '1');
+    const [runtimeTick, setRuntimeTick] = React.useState(0);
+    const [newNoteText, setNewNoteText] = React.useState('');
+    const [notifPerm, setNotifPerm] = React.useState(() => ('Notification' in window ? Notification.permission : 'unsupported'));
     const rootRef = React.useRef(null);
+    const importInputRef = React.useRef(null);
+    const activeTabRef = React.useRef(activeTab);
+    activeTabRef.current = activeTab;
+
+    React.useEffect(() => {
+      const rt = typeof getRuntime === 'function' ? getRuntime() : null;
+      if (!rt || typeof rt.subscribe !== 'function') return undefined;
+      return rt.subscribe((reason) => {
+        if (reason === 'pomoTick' && activeTabRef.current !== 'toolbox') return;
+        setRuntimeTick((n) => n + 1);
+      });
+    }, []);
 
     React.useEffect(() => {
       const elevate = previewOpen && activeTab === 'general' && !autoCloseOnPreview;
@@ -866,7 +1036,7 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
         return;
       }
       const ops = [];
-      for (const key of ['size', 'bubbleScale', 'disabledActions', 'disabledFeatures', 'messages']) {
+      for (const key of ['size', 'bubbleScale', 'disabledActions', 'disabledFeatures', 'messages', 'soundEnabled', 'bgNotifyEnabled', 'waterReminderMins', 'persona', 'bossKey']) {
         if (JSON.stringify(current[key]) !== JSON.stringify(server[key])) {
           ops.push({ op: 'set', path: [key], value: current[key] });
         }
@@ -915,11 +1085,85 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
       );
     }
 
+    function handleExportMessages() {
+      try {
+        const json = buildPixelFishMessagesExport(current.persona, current.messages);
+        const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `dsh-pixel-fish-messages-${current.persona}.json`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setNotice({ kind: 'ok', text: '已导出当前人设与自定义文案包 JSON。' });
+      } catch (err) {
+        setNotice({ kind: 'error', text: `导出失败：${String(err && err.message ? err.message : err)}` });
+      }
+    }
+
+    function handleImportFile(event) {
+      const file = event.target && event.target.files && event.target.files[0];
+      if (event.target) event.target.value = '';
+      if (!file) return;
+      if (file.size > 262144) {
+        setNotice({ kind: 'error', text: '导入失败：文件超过 256 KB 限制。' });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = parsePixelFishMessagesImport(String(reader.result || ''), PIXEL_FISH_TEXT_ORDER, PIXEL_FISH_TEXT_LINE_MAX_CHARS);
+        if (!res.ok) {
+          setNotice({ kind: 'error', text: `导入失败：${res.error}` });
+          return;
+        }
+        setDraft((prev) => {
+          const nextMessages = { ...prev.messages };
+          for (const [k, lines] of Object.entries(res.messages)) {
+            nextMessages[k] = lines.join('\n');
+          }
+          return {
+            ...prev,
+            persona: res.persona || prev.persona,
+            messages: nextMessages,
+          };
+        });
+        setNotice({ kind: 'ok', text: `已导入 ${res.importedGroups} 组对白${res.persona ? '及人设预设' : ''}，点击“保存并生效”应用。` });
+      };
+      reader.onerror = () => setNotice({ kind: 'error', text: '读取导入文件失败。' });
+      reader.readAsText(file, 'utf-8');
+    }
+
+    async function requestDesktopNotification() {
+      if (!('Notification' in window)) {
+        setNotifPerm('unsupported');
+        setNotice({ kind: 'warn', text: '当前环境不支持系统桌面通知，仅使用标题栏闪烁提醒。' });
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        setNotifPerm(perm);
+        if (perm === 'granted') setNotice({ kind: 'ok', text: '已授权桌面通知，切窗后台时将推送完工/审批提醒。' });
+        else setNotice({ kind: 'warn', text: '未授予桌面通知权限，将继续通过标题栏闪烁提醒。' });
+      } catch {
+        setNotice({ kind: 'warn', text: '无法请求通知权限，将继续使用标题栏闪烁提醒。' });
+      }
+    }
+
     const enabledFeaturesCount = PIXEL_FISH_FEATURES.length - draft.disabledFeatures.length;
     const enabledActionsCount = PIXEL_FISH_PRIMARY_ACTIONS.length - draft.disabledActions.length;
-    const customPrimaryCount = PIXEL_FISH_PRIMARY_ACTIONS.filter((a) => isMessageCustomized(draft.messages, a.id)).length;
+    const customPrimaryCount = PIXEL_FISH_PRIMARY_ACTIONS.filter((a) => isMessageCustomized(draft.messages, a.id, draft.persona)).length;
     const extraItemsAll = PIXEL_FISH_EXTRA_TEXT_GROUPS.flatMap((g) => g.items);
-    const customExtraCount = extraItemsAll.filter((it) => isMessageCustomized(draft.messages, it.key)).length;
+    const customExtraCount = extraItemsAll.filter((it) => isMessageCustomized(draft.messages, it.key, draft.persona)).length;
+    const rt = typeof getRuntime === 'function' ? getRuntime() : null;
+    void runtimeTick;
+    const ledgerSummary = rt ? rt.getLedgerSummary() : null;
+    const fishingDex = rt ? rt.getFishingDex() : {};
+    const unlockedDexCount = PIXEL_FISH_DEX_CATALOG.filter((item) => (fishingDex[item.id] || 0) > 0).length;
+    const moodSnapshot = rt ? rt.getMoodSnapshot() : null;
+    const pomoState = rt ? rt.getPomodoroState() : { phase: 'idle', remainingSec: 0 };
+    const userNotes = rt ? rt.getUserNotes() : [];
 
     const sizePct = `${((draft.size - PIXEL_FISH_SIZE_LIMIT.min) / (PIXEL_FISH_SIZE_LIMIT.max - PIXEL_FISH_SIZE_LIMIT.min) * 100).toFixed(1)}%`;
     const scalePct = `${((draft.bubbleScale - PIXEL_FISH_BUBBLE_SCALE_LIMIT.min) / (PIXEL_FISH_BUBBLE_SCALE_LIMIT.max - PIXEL_FISH_BUBBLE_SCALE_LIMIT.min) * 100).toFixed(1)}%`;
@@ -957,8 +1201,8 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
 
     const primaryEditors = PIXEL_FISH_PRIMARY_ACTIONS.map((action) => {
       const enabled = !draft.disabledActions.includes(action.id);
-      const defaults = PIXEL_FISH_TEXT_DEFAULTS[action.id];
-      const customized = isMessageCustomized(draft.messages, action.id);
+      const defaults = getPixelFishEffectiveDefaults(action.id, draft.persona);
+      const customized = isMessageCustomized(draft.messages, action.id, draft.persona);
       const expanded = expandedActions.has(action.id);
       const raw = Object.prototype.hasOwnProperty.call(draft.messages, action.id)
         ? draft.messages[action.id]
@@ -1009,10 +1253,10 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
     const queryLower = searchQuery.trim().toLowerCase();
     const extraGroups = PIXEL_FISH_EXTRA_TEXT_GROUPS.map((group) => {
       const matchedItems = group.items.filter((item) => {
-        const customized = isMessageCustomized(draft.messages, item.key);
+        const customized = isMessageCustomized(draft.messages, item.key, draft.persona);
         if (onlyCustom && !customized) return false;
         if (!queryLower) return true;
-        const defaultsText = PIXEL_FISH_TEXT_DEFAULTS[item.key].join(' ').toLowerCase();
+        const defaultsText = getPixelFishEffectiveDefaults(item.key, draft.persona).join(' ').toLowerCase();
         const draftText = String(draft.messages[item.key] || '').toLowerCase();
         return item.label.toLowerCase().includes(queryLower) || defaultsText.includes(queryLower) || draftText.includes(queryLower);
       });
@@ -1032,8 +1276,8 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
         h('div', { className: 'pf-settings-details-body' },
           h('p', { className: 'pf-settings-details-desc' }, group.description),
           ...matchedItems.map((item) => {
-            const defaults = PIXEL_FISH_TEXT_DEFAULTS[item.key];
-            const customized = isMessageCustomized(draft.messages, item.key);
+            const defaults = getPixelFishEffectiveDefaults(item.key, draft.persona);
+            const customized = isMessageCustomized(draft.messages, item.key, draft.persona);
             const raw = Object.prototype.hasOwnProperty.call(draft.messages, item.key)
               ? draft.messages[item.key]
               : defaults.join('\n');
@@ -1104,6 +1348,13 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
                 className: `pf-settings-tab${activeTab === 'dialogs' ? ' is-active' : ''}`,
                 onClick: () => setActiveTab('dialogs'),
               }, '场景对白', h('span', { className: 'pf-settings-tab-count' }, customExtraCount > 0 ? `改${customExtraCount}/${extraItemsAll.length}` : `${extraItemsAll.length}`)),
+              h('button', {
+                type: 'button',
+                role: 'tab',
+                'aria-selected': activeTab === 'toolbox',
+                className: `pf-settings-tab${activeTab === 'toolbox' ? ' is-active' : ''}`,
+                onClick: () => setActiveTab('toolbox'),
+              }, '百宝箱', h('span', { className: 'pf-settings-tab-count' }, `${unlockedDexCount}/${PIXEL_FISH_DEX_CATALOG.length}`)),
             ),
           ),
         ),
@@ -1161,6 +1412,93 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
                       }),
                       h('span', { className: 'pf-settings-field-hint' }, `${PIXEL_FISH_BUBBLE_SCALE_LIMIT.min.toFixed(1)}–${PIXEL_FISH_BUBBLE_SCALE_LIMIT.max.toFixed(1)}× 倍率调节停留时间，不改变台词触发概率。`),
                     ),
+                  ),
+                ),
+              ),
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-utility-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-settings-utility-title', className: 'pf-settings-card-title' }, '提醒、音效与老板键'),
+                  h('span', { className: 'pf-settings-card-subtitle' }, '音效默认关闭，避免打扰办公环境'),
+                ),
+                h('div', { className: 'pf-settings-inline-row' },
+                  h('div', { className: 'pf-settings-row-copy' },
+                    h('div', { className: 'pf-settings-row-title' }, '8-bit 轻像素音效'),
+                    h('p', { className: 'pf-settings-row-desc' }, '纯浏览器 Web Audio 合成极轻短音（戳泡泡、拍扁虫子、钓鱼、完工与审批提醒）。'),
+                  ),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    rt ? h('button', { type: 'button', className: 'pf-settings-linkbtn', onClick: () => rt.playSampleSound() }, '试听') : null,
+                    h(SettingsSwitch, {
+                      checked: draft.soundEnabled,
+                      label: '启用 8-bit 像素音效',
+                      disabled: locked,
+                      onChange: (next) => updateDraft({ soundEnabled: next }),
+                    }),
+                  ),
+                ),
+                h('div', { className: 'pf-settings-inline-row' },
+                  h('div', { className: 'pf-settings-row-copy' },
+                    h('div', { className: 'pf-settings-row-title' }, '后台切窗完工与审批提醒'),
+                    h('p', { className: 'pf-settings-row-desc' }, '页面在后台时修改标签标题提醒，授权后可同步推送系统桌面通知。'),
+                  ),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    notifPerm !== 'unsupported' ? h('button', {
+                      type: 'button',
+                      className: 'pf-settings-linkbtn',
+                      disabled: notifPerm === 'granted',
+                      onClick: requestDesktopNotification,
+                    }, notifPerm === 'granted' ? '通知已授权' : '授权桌面通知') : null,
+                    h(SettingsSwitch, {
+                      checked: draft.bgNotifyEnabled,
+                      label: '启用后台切窗提醒',
+                      disabled: locked,
+                      onChange: (next) => updateDraft({ bgNotifyEnabled: next }),
+                    }),
+                  ),
+                ),
+                h('div', { className: 'pf-settings-inline-row' },
+                  h('div', { className: 'pf-settings-row-copy' },
+                    h('div', { className: 'pf-settings-row-title' }, '久坐喝水举牌提醒'),
+                    h('p', { className: 'pf-settings-row-desc' }, '按设定周期提醒起身喝水活动颈椎；设为关闭则不打扰。'),
+                  ),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    h('select', {
+                      className: 'pf-settings-select',
+                      value: String(draft.waterReminderMins),
+                      disabled: locked,
+                      'aria-label': '久坐喝水提醒周期',
+                      onChange: (event) => updateDraft({ waterReminderMins: normalizePixelFishWaterMins(event.target.value) }),
+                    },
+                      h('option', { value: '0' }, '关闭'),
+                      h('option', { value: '30' }, '每 30 分钟'),
+                      h('option', { value: '45' }, '每 45 分钟'),
+                      h('option', { value: '60' }, '每 60 分钟'),
+                      h('option', { value: '90' }, '每 90 分钟'),
+                    ),
+                  ),
+                ),
+                h('div', { className: 'pf-settings-inline-row' },
+                  h('div', { className: 'pf-settings-row-copy' },
+                    h('div', { className: 'pf-settings-row-title' }, '一键潜海隐身（老板键）'),
+                    h('p', { className: 'pf-settings-row-desc' }, '录屏或共享屏幕时一键让鲸娘滑入底边隐身，暂停所有特效（需含 Alt/Ctrl/Meta，留空禁用）。'),
+                  ),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    h('input', {
+                      type: 'text',
+                      className: 'pf-settings-input-sm',
+                      value: draft.bossKey,
+                      disabled: locked,
+                      placeholder: 'Alt+Shift+P',
+                      'aria-label': '潜海隐身老板键',
+                      onChange: (event) => updateDraft({ bossKey: event.target.value }),
+                    }),
+                    rt ? h('button', {
+                      type: 'button',
+                      className: 'pf-settings-linkbtn',
+                      onClick: () => {
+                        const next = rt.toggleSubmerged();
+                        setNotice({ kind: 'ok', text: next ? '鲸娘已潜海隐身，点击右下角小背鳍或再按老板键浮出。' : '鲸娘已浮出水面！' });
+                      },
+                    }, rt.isSubmerged() ? '浮出水面' : '测试潜海') : null,
                   ),
                 ),
               ),
@@ -1233,6 +1571,42 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
             ) : null,
             activeTab === 'actions' ? h(React.Fragment, null, ...primaryEditors) : null,
             activeTab === 'dialogs' ? h(React.Fragment, null,
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-settings-persona-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-settings-persona-title', className: 'pf-settings-card-title' }, '人设文案预设与导入导出'),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    h('button', { type: 'button', className: 'pf-settings-linkbtn', onClick: handleExportMessages }, '导出 JSON'),
+                    h('button', {
+                      type: 'button',
+                      className: 'pf-settings-linkbtn',
+                      disabled: locked,
+                      onClick: () => importInputRef.current && importInputRef.current.click(),
+                    }, '导入 JSON'),
+                    h('input', {
+                      ref: importInputRef,
+                      type: 'file',
+                      accept: '.json,application/json',
+                      style: { display: 'none' },
+                      onChange: handleImportFile,
+                    }),
+                  ),
+                ),
+                h('div', { className: 'pf-persona-grid' },
+                  ...PIXEL_FISH_PERSONA_LIST.map((preset) => h('button', {
+                    key: preset.id,
+                    type: 'button',
+                    disabled: locked,
+                    className: `pf-persona-card${draft.persona === preset.id ? ' is-selected' : ''}`,
+                    onClick: () => updateDraft({ persona: preset.id }),
+                  },
+                    h('div', { className: 'pf-persona-title' },
+                      preset.label,
+                      draft.persona === preset.id ? h('span', { className: 'pf-settings-tag' }, '当前') : null,
+                    ),
+                    h('p', { className: 'pf-persona-desc' }, preset.description),
+                  )),
+                ),
+              ),
               h('div', { className: 'pf-settings-toolbar' },
                 h('input', {
                   type: 'search',
@@ -1251,6 +1625,147 @@ function createPixelFishSettingsView(React, form, onPreview = null) {
               ...(extraGroups.length > 0
                 ? extraGroups
                 : [h('div', { key: 'empty', className: 'pf-settings-card pf-settings-empty' }, '没有匹配的场景对白。')]),
+            ) : null,
+            activeTab === 'toolbox' ? h(React.Fragment, null,
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-toolbox-ledger-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-toolbox-ledger-title', className: 'pf-settings-card-title' }, '今日 AI 搬砖战报与心情'),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    moodSnapshot ? h('span', { className: 'pf-settings-tag', title: moodSnapshot.note }, `${moodSnapshot.icon} ${moodSnapshot.label} (${moodSnapshot.score >= 0 ? `+${moodSnapshot.score}` : moodSnapshot.score})`) : null,
+                    rt ? h('button', {
+                      type: 'button',
+                      className: 'pf-settings-linkbtn',
+                      onClick: () => {
+                        const res = rt.announceLedger();
+                        setNotice({ kind: 'ok', text: res && res.message ? res.message : '已口播今日战报。' });
+                      },
+                    }, '让鲸娘播报') : null,
+                    rt ? h('button', {
+                      type: 'button',
+                      className: 'pf-settings-linkbtn',
+                      onClick: () => {
+                        rt.resetLedger();
+                        setNotice({ kind: 'info', text: '已清空今日搬砖记录。' });
+                      },
+                    }, '清空今日') : null,
+                  ),
+                ),
+                h('div', { className: 'pf-stat-grid' },
+                  h('div', { className: 'pf-stat-box' },
+                    h('div', { className: 'pf-stat-num' }, ledgerSummary ? `${ledgerSummary.rounds} 轮` : '0 轮'),
+                    h('div', { className: 'pf-stat-label' }, `累计耗时 ${formatSettingDur(ledgerSummary ? ledgerSummary.elapsedSec : 0)}`),
+                  ),
+                  h('div', { className: 'pf-stat-box' },
+                    h('div', { className: 'pf-stat-num' }, `${formatSettingTokens(ledgerSummary ? ledgerSummary.tokens : 0)} tok`),
+                    h('div', { className: 'pf-stat-label' }, ledgerSummary && ledgerSummary.avgCacheHit !== null ? `平均命中 ${ledgerSummary.avgCacheHit}%` : '暂无缓存命中数据'),
+                  ),
+                  h('div', { className: 'pf-stat-box' },
+                    h('div', { className: 'pf-stat-num' }, ledgerSummary ? `${ledgerSummary.bugsSquished} 只` : '0 只'),
+                    h('div', { className: 'pf-stat-label' }, `摸头 ${ledgerSummary ? ledgerSummary.pats : 0} 次`),
+                  ),
+                  h('div', { className: 'pf-stat-box' },
+                    h('div', { className: 'pf-stat-num' }, ledgerSummary ? `${ledgerSummary.fishCaught} 次` : '0 次'),
+                    h('div', { className: 'pf-stat-label' }, `额度消耗 ${ledgerSummary ? ledgerSummary.quotaSpentPct : 0}%`),
+                  ),
+                ),
+                moodSnapshot ? h('p', { className: 'pf-settings-details-desc' }, `当前心情：${moodSnapshot.note}`) : null,
+              ),
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-toolbox-wellness-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-toolbox-wellness-title', className: 'pf-settings-card-title' }, '🍅 25 分钟番茄钟 & 📌 常驻迷你便签'),
+                  h('span', { className: 'pf-settings-card-subtitle' }, '本地即时生效，无需点保存'),
+                ),
+                h('div', { className: 'pf-settings-inline-row' },
+                  h('div', { className: 'pf-settings-row-copy' },
+                    h('div', { className: 'pf-settings-row-title' },
+                      pomoState.phase === 'focus'
+                        ? `专注倒计时进行中（剩余 ${formatSettingDur(pomoState.remainingSec)}）`
+                        : (pomoState.phase === 'break'
+                          ? `休息倒计时进行中（剩余 ${formatSettingDur(pomoState.remainingSec)}）`
+                          : '25 分钟专注 + 5 分钟休息番茄钟'),
+                    ),
+                    h('p', { className: 'pf-settings-row-desc' }, '启动后仅在鲸娘头顶显示极简微角标，到点举牌提醒休息。'),
+                  ),
+                  h('div', { className: 'pf-settings-inline-ctrl' },
+                    h('button', {
+                      type: 'button',
+                      className: `pf-settings-btn${pomoState.phase === 'idle' ? ' pf-settings-btn-primary' : ''}`,
+                      disabled: !rt,
+                      onClick: () => {
+                        if (!rt) return;
+                        const res = rt.togglePomodoro();
+                        if (res && res.message) setNotice({ kind: 'ok', text: res.message });
+                      },
+                    }, pomoState.phase === 'idle' ? '启动番茄钟' : '停止番茄钟'),
+                  ),
+                ),
+                h('div', { style: { marginTop: '12px' } },
+                  h('div', { className: 'pf-note-form' },
+                    h('input', {
+                      type: 'text',
+                      className: 'pf-settings-search',
+                      maxLength: PIXEL_FISH_USER_NOTE_MAX_CHARS,
+                      value: newNoteText,
+                      placeholder: '写一条短备忘让鲸娘贴在输入框旁（最多 4 条，每条 40 字）…',
+                      onChange: (event) => setNewNoteText(event.target.value),
+                      onKeyDown: (event) => {
+                        if (event.key === 'Enter' && rt) {
+                          const res = rt.addUserNote(newNoteText);
+                          if (res.ok) {
+                            setNewNoteText('');
+                            setNotice({ kind: 'ok', text: '鲸娘已把便签贴好啦！' });
+                          }
+                        }
+                      },
+                    }),
+                    h('button', {
+                      type: 'button',
+                      className: 'pf-settings-btn pf-settings-btn-primary',
+                      disabled: !rt || !newNoteText.trim(),
+                      onClick: () => {
+                        if (!rt) return;
+                        const res = rt.addUserNote(newNoteText);
+                        if (res.ok) {
+                          setNewNoteText('');
+                          setNotice({ kind: 'ok', text: '鲸娘已把便签贴好啦！' });
+                        }
+                      },
+                    }, '贴上便签'),
+                  ),
+                  userNotes.length > 0 ? h('div', { className: 'pf-note-list' },
+                    ...userNotes.map((note) => h('div', { key: note.id, className: 'pf-note-row' },
+                      h('span', null, `📌 ${note.text}`),
+                      h('button', {
+                        type: 'button',
+                        className: 'pf-settings-linkbtn',
+                        onClick: () => rt && rt.removeUserNote(note.id),
+                      }, '撕掉'),
+                    )),
+                  ) : h('p', { className: 'pf-settings-details-desc' }, '暂无常驻便签；也可以在未挂起时双击右侧章鱼挂钩快捷贴便签。'),
+                ),
+              ),
+              h('section', { className: 'pf-settings-card', 'aria-labelledby': 'pf-toolbox-dex-title' },
+                h('div', { className: 'pf-settings-card-head' },
+                  h('h3', { id: 'pf-toolbox-dex-title', className: 'pf-settings-card-title' }, '🎣 深海钓鱼战利品图鉴'),
+                  h('span', { className: 'pf-settings-card-subtitle' }, `已解锁 ${unlockedDexCount} / ${PIXEL_FISH_DEX_CATALOG.length}`),
+                ),
+                h('div', { className: 'pf-dex-grid' },
+                  ...PIXEL_FISH_DEX_CATALOG.map((item) => {
+                    const cnt = fishingDex[item.id] || 0;
+                    const lockedItem = cnt <= 0;
+                    return h('div', {
+                      key: item.id,
+                      className: `pf-dex-item${lockedItem ? ' is-locked' : ''}${!lockedItem && item.rarity === 'legend' ? ' is-legend' : ''}`,
+                    },
+                      h('span', { className: 'pf-dex-icon' }, lockedItem ? '?' : item.icon),
+                      h('div', { className: 'pf-dex-info' },
+                        h('div', { className: 'pf-dex-name' }, lockedItem ? '未解锁' : item.name),
+                        h('div', { className: 'pf-dex-meta' }, lockedItem ? `${item.rarityLabel} · 钓鱼解锁` : `${item.rarityLabel} · ×${cnt}`),
+                      ),
+                    );
+                  }),
+                ),
+              ),
             ) : null,
           ),
         ),
