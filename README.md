@@ -5,8 +5,8 @@
   <p>她会陪你敲代码、盯梢任务、摸鱼、爬墙、恶作剧，也可以在设置里被她调成安静陪伴模式。</p>
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
-    <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.4-4d6bfe.svg" alt="DSH ^0.3.0-rc.4">
-    <img src="https://img.shields.io/badge/version-2.18.0-blue.svg" alt="Version 2.18.0">
+    <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.4-4d6bfe.svg" alt="DSH >=0.3.0-rc.4">
+    <img src="https://img.shields.io/badge/version-2.18.1-blue.svg" alt="Version 2.18.1">
   </p>
 </div>
 
@@ -118,7 +118,7 @@
 
 ### 环境要求
 
-- 支持 bundle / client 插件的 DeepSeek Harness。清单声明 `engines.dsh: ^0.3.0-rc.4`，实际验证了 **DSH 0.3.0-rc.4**（命令行 Web 版）和 **DSH 0.3.0-rc.5**（桌面端）；范围外的版本会被 DSH 拒绝加载。
+- 支持 bundle / client 插件的 DeepSeek Harness。清单声明 `engines.dsh: >=0.3.0-rc.4`（兼容 DSH 0.4.x 及后续版本），实际验证了 **DSH 0.3.0-rc.4**（命令行 Web 版）、**DSH 0.3.0-rc.5** 和 **DSH 0.4.0-rc.1**（桌面端）。
 - Node.js 与 npm，用于安装 Host 依赖及从源码重建客户端。
 
 ### 从源码安装
