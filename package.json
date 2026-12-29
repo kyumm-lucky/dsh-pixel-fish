@@ -7,7 +7,7 @@
   "homepage": "https://github.com/kyumm-lucky/dsh-pixel-fish#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kyumm-lucky/dsh-pixel-fish.git"
+    "url": "git+https://github.com/kyumm-lucky/dsh-pixel-fish.git"
   },
   "bugs": {
     "url": "https://github.com/kyumm-lucky/dsh-pixel-fish/issues"
