@@ -6,7 +6,7 @@
   <p>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.4-4d6bfe.svg" alt="DSH >=0.3.0-rc.4">
-    <img src="https://img.shields.io/badge/version-2.18.1-blue.svg" alt="Version 2.18.1">
+    <img src="https://img.shields.io/badge/version-2.19.0-blue.svg" alt="Version 2.19.0">
   </p>
 </div>
 
@@ -120,6 +120,15 @@
 
 - 支持 bundle / client 插件的 DeepSeek Harness。清单声明 `engines.dsh: >=0.3.0-rc.4`（兼容 DSH 0.4.x 及后续版本），实际验证了 **DSH 0.3.0-rc.4**（命令行 Web 版）、**DSH 0.3.0-rc.5** 和 **DSH 0.4.0-rc.1**（桌面端）。
 - Node.js 与 npm，用于安装 Host 依赖及从源码重建客户端。
+
+### 通过 npm 安装（推荐）
+
+```bash
+dsh plugin --profile desktop add dsh-pixel-fish
+# 命令行 Web 版将 desktop 替换为 web
+```
+
+> 此前通过 GitHub Release 压缩包安装过 `@local/dsh-pixel-fish` 的用户，因包名变更无法自动原地升级，请先卸载旧包再安装 `dsh-pixel-fish`；配置命名空间仍为 `pixel-fish`，不会改变。
 
 ### 从源码安装
 

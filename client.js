@@ -1,5 +1,5 @@
 /**
- * @local/dsh-pixel-fish —— 深海鲸娘全局桌宠版（2.17.0 · 可配置外观、动作、互动特效与对白）。
+ * dsh-pixel-fish —— 深海鲸娘全局桌宠版（2.17.0 · 可配置外观、动作、互动特效与对白）。
  *
  * 架构与行为：
  *   · 全局唯一 1 只 position: fixed 鲸娘（44×44px）常驻 document.body，不随会话切换销毁或重建；
@@ -4372,7 +4372,7 @@ body[data-ds-dark-theme] .pf-user-memo {
   }
 
   window.__ModuleLoader__.load({
-    id: '@local/dsh-pixel-fish',
+    id: 'dsh-pixel-fish',
     factory(require) {
       const React = require('react');
       const inject = ['uiWorkspace', 'slots', 'configForms'];
